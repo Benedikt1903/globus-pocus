@@ -107,7 +107,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .leaflet-container{background:var(--ocean);font:inherit;cursor:crosshair}
 .leaflet-top{top:calc(env(safe-area-inset-top) + 56px)}
 .leaflet-control-attribution{font-size:10px}
-.relief{mix-blend-mode:multiply;opacity:.85}
+.relief{mix-blend-mode:multiply}
 .leaflet-marker-draggable{cursor:grab}
 .ladehinweis{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-weight:500;z-index:1}
 </style>
@@ -973,6 +973,13 @@ const farbe = name => { const i = document.createElement('i'); i.style.color = `
 // Wir testen das mit einem einzelnen Kartenbild und entscheiden dann, welche Karte wir zeigen.
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
 let karten = null;   // { leicht: Satellit, schwer: Gelände } – nur wenn Kartenbilder laden dürfen
+let relief = null;   // scharfes Relief für die Geländekarte ab Zoomstufe 9
+function reliefPruefen() {
+  if (!relief) return;
+  const an = zustand.stufe === 'schwer' && map.getZoom() >= 8.75;
+  if (an && !map.hasLayer(relief)) relief.addTo(map);
+  if (!an && map.hasLayer(relief)) map.removeLayer(relief);
+}
 
 // Die Karte hängt an der Schwierigkeit und wird nur auf dem Startbildschirm gewählt.
 // Während des Spiels gibt es keinen Umschalter – so kann niemand mitten im Spiel auf Satellit wechseln.
@@ -983,6 +990,7 @@ function waehleKarte() {
   if (!map.hasLayer(an)) an.addTo(map);
   // Wie weit man hineinzoomen darf: Satellit zeigt bis Stufe 14 scharfe Bilder, die Geländekarte bis 12
   map.setMaxZoom(zustand.stufe === 'leicht' ? 14 : 12);
+  reliefPruefen();
   $('#stufeText').textContent = zustand.stufe === 'leicht'
     ? 'Satellitenbild: Städte, Straßen und Felder sind zu erkennen.'
     : 'Geländekarte ohne Städte und Straßen.';
@@ -999,10 +1007,9 @@ Promise.all([ladeWelt(), kachelnMoeglich]).then(([welt, kacheln]) => {
   if (kacheln) {
     // Geländekarte: Die Grundkarte gibt es nur bis Stufe 8 – darüber wird sie hochgerechnet (etwas unscharf).
     // Ab Stufe 9 legen wir deshalb ein scharfes Relief mit Flüssen und Seen darüber (ebenfalls ohne Ortsnamen).
-    const gelaende = L.layerGroup([
-      L.tileLayer(ESRI + 'World_Physical_Map/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 8, attribution: 'Karte © Esri, US National Park Service' }),
-      L.tileLayer(ESRI + 'World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}', { minZoom: 9, maxNativeZoom: 12, className: 'relief' })
-    ]);
+    const gelaende = L.tileLayer(ESRI + 'World_Physical_Map/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 8, attribution: 'Karte © Esri, US National Park Service' });
+    relief = L.tileLayer(ESRI + 'World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 12, className: 'relief', opacity: 0.85 });
+    map.on('zoomend', reliefPruefen);
     const satellit = L.tileLayer(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 17, attribution: 'Bilder © Esri, Maxar, Earthstar Geographics' });
     karten = { leicht: satellit, schwer: gelaende };
     L.control.attribution({ prefix: false, position: 'topright' }).addTo(map);
