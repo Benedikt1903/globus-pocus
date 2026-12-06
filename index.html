@@ -846,6 +846,13 @@ const ORTE = [
 ["Q864862","Gateway of India","Indien",18.922,72.835,"W",3],
 ["Q2209873","Tigernest (Taktshang)","Bhutan",27.492,89.363,"W",3]
 ].map(([id, name, land, lat, lng, k, schwierigkeit]) => ({ id, name, land, lat, lng, kategorie: KATEGORIE[k], schwierigkeit }));
+// ===== Zielzonen =====
+// Viele Ziele sind keine Punkte, sondern Flächen: Städte, Seen, Riffe, Gebirge, die Chinesische Mauer.
+// Wer in die Zone tippt, bekommt volle Punkte; sonst zählt die Entfernung zum Rand der Zone.
+// Zahl = Radius in km (Städte: aus ihrer Fläche bei Wikidata, 3–25 km).
+// {l, b} = Mittellinien [[Breite, Länge], …] und Gesamtbreite in km (z. B. Great Barrier Reef).
+const ZONEN = {Q237:3,Q39178:3,Q3882:3,Q3043:3,Q38834:3,Q31026:3,Q12919:3,Q23800:3,Q3940:3,Q34692:3,Q41474:3,Q1844:3,Q34126:3,Q1863:3,Q131233:3,Q1848:3,Q37806:3,Q41295:3,Q40921:3,Q3726:3,Q235:3,Q239:3,Q3932:3,Q36281:3,Q3820:3,Q41963:3,Q9347:3,Q36262:3,Q9270:3,Q1461:3,Q167551:3,Q34261:3,Q3901:3,Q71:3,Q4191:3,Q35381:3,Q36168:4,Q3929:4,Q3856:4,Q3070:4,Q70:4,Q19689:4,Q987:4,Q1524:4,Q1842:4,Q3037:4,Q3799:4,Q1947:4,Q33935:4,Q36433:4,Q456:4,Q515229:5,Q1748:5,Q42751:5,Q41547:5,Q41699:5,Q3915:5,Q3739:5,Q2449:5,Q3718:5,Q3110:5,Q35178:5,Q3792:5,Q3832:5,Q1140136:5,Q8969:5,Q33959:5,Q72:5,Q34713:5,Q26793:5,Q637555:5,Q3659:6,Q90:6,Q21197:6,Q36260:6,Q3551:6,Q1761:6,Q3751:6,Q597:6,Q2933:6,Q3861:6,Q9365:6,Q9361:6,Q3766:6,Q3897:6,Q9279:6,Q24639:6,Q1218:6,Q2634:6,Q1492:6,Q18125:6,Q24826:6,Q5753:6,Q11506:6,Q2044:6,Q14773:6,Q437:7,Q1770:7,Q3761:7,Q11194:7,Q3904:7,Q10717:7,Q3909:7,Q3919:7,Q8652:7,Q8717:7,Q8818:7,Q1491:7,Q12994:7,Q727:8,Q1757:8,Q3001:8,Q3825:8,Q1754:8,Q19660:8,Q1486:8,Q3894:8,Q9310:8,Q3808:8,Q3748:8,Q2467:8,Q3238:8,Q3777:8,Q3604:8,Q3572:8,Q18094:8,Q490:8,Q12892:8,Q1348:8,Q35765:8,Q61:9,Q1953:9,Q3674:9,Q36526:9,Q1764:9,Q1865:9,Q3703:9,Q3274:9,Q5838:9,Q3306:9,Q100:9,Q101625:9,Q1794:9,Q23482:9,Q23436:9,Q1874:9,Q25287:9,Q269:10,Q1773:10,Q49233:10,Q1726:10,Q1731:10,Q34370:10,Q31487:10,Q959:10,Q1467:10,Q3561:11,Q2900:11,Q2280:11,Q3711:11,Q1780:11,Q216:11,Q1741:11,Q3780:11,Q3889:11,Q1354:11,Q3881:11,Q23768:11,Q5083:11,Q1345:11,Q12439:11,Q48278:11,Q5582862:11,Q7903:11,Q365:11,Q3733:12,Q23661:12,Q3114:12,Q585:12,Q130514:12,Q641:12,Q3624:13,Q472:13,Q85:13,Q270:13,Q384:13,Q1085:13,Q1781:13,Q340:13,Q37100:13,Q1435:14,Q2807:14,Q3844:14,Q8684:14,Q1297:14,Q62:14,Q172:14,Q1156:14,Q3870:15,Q1850:15,Q334:15,Q3630:15,Q3926:15,Q3787:15,Q1563:15,Q3859:15,Q994:15,Q3876:15,Q1335:15,Q3616:15,Q1555:15,Q1530:15,Q1792:15,Q1355:15,Q35493:15,Q36947:15,Q1899:16,Q1520:16,Q1533:16,Q2887:16,Q23438:16,Q34600:16,Q16520:16,Q5806:16,Q1055:16,Q64:17,Q3921:17,Q1362:17,Q34404:17,Q34664:17,Q3688:18,Q1519:18,Q16557:18,Q16552:18,Q8673:19,Q220:20,Q23564:20,Q34820:20,Q60:20,Q65:20,Q8678:20,Q656:21,Q2841:22,Q84:22,Q1861:22,Q1489:22,Q174:22,Q3805:23,Q16555:23,Q34647:23,Q2907:24,Q3692:24,Q3935:25,Q649:25,Q18808:25,Q2868:25,Q3768:25,Q2844:25,Q38807:25,Q1930:25,Q23430:25,Q9248:25,Q1490:25,Q3579:25,Q3640:25,Q956:25,Q1963:25,Q3826:25,Q3642:25,Q37400:25,Q1858:25,Q9326:25,Q3838:25,Q3866:25,Q2471:25,Q5465:25,Q613:25,Q406:25,Q8686:25,Q8646:25,Q1854:25,Q34932:25,Q3183:25,Q15174:25,Q16572:25,Q5826:25,Q8660:25,Q233588:25,Q39450:25,Q26087:25,Q87:25,Q3130:25,Q3141:25,Q7343:{l:[[[-9.6,143.6],[-11.0,143.8],[-12.5,143.9],[-14.0,144.9],[-15.5,145.7],[-16.8,146.2],[-18.3,147.2],[-19.5,148.6],[-20.5,150.2],[-21.5,151.9],[-23.0,152.2],[-24.1,152.7]]],b:160},Q12501:{l:[[[39.8,98.2],[38.9,100.4],[37.9,102.6],[37.5,105.2],[38.5,106.2],[37.5,107.5],[38.3,109.7],[39.4,111.2],[40.0,112.3],[40.6,114.5],[40.36,116.02],[40.45,117.2],[40.0,119.75],[40.9,121.5],[41.9,123.4],[40.2,124.4]]],b:60},"X-grandcanyon":{l:[[[36.87,-111.6],[36.45,-111.85],[36.2,-111.8],[36.1,-112.1],[36.2,-112.6],[36.3,-113.1],[36.05,-113.6],[36.0,-113.95]]],b:24},Q899:{l:[[[31.27,32.31],[30.6,32.3],[30.3,32.37],[29.95,32.56]]],b:10},Q7350:{l:[[[9.35,-79.92],[9.27,-79.92],[9.12,-79.69],[8.9,-79.55]]],b:10},Q212214:{l:[[[40.63,14.48],[40.63,14.6],[40.65,14.71],[40.67,14.73]]],b:8},Q5513:{l:[[[51.55,104.0],[51.9,105.3],[52.6,106.6],[53.2,107.8],[53.8,108.6],[54.6,109.2],[55.4,109.4],[55.8,109.6]]],b:60},Q35342:{l:[[[-15.25,-69.9],[-15.8,-69.5],[-16.3,-68.9]]],b:60},Q23883:{l:[[[31.75,35.55],[31.2,35.45],[31.0,35.4]]],b:16},Q15523:{l:[[[45.82,9.08],[45.98,9.26],[46.14,9.38]],[[45.98,9.26],[45.85,9.39]]],b:6},Q24451:{l:[[[-22.4,31.3],[-23.5,31.5],[-24.4,31.6],[-25.4,31.6]]],b:60},Q275639:{l:[[[44.15,9.65],[44.1,9.73]]],b:6},Q11812902:70,Q650872:70,Q76122:55,Q38095:120,Q1283:45,Q217265:25,Q190128:25,Q2620036:20,Q4520:30,Q40729:20,Q192017:15,Q901646:30,Q36034:12,Q189849:8,Q193989:10,Q183113:8,Q129296:10,Q29317:10,Q133423:3,Q12508:2,Q43473:5,Q172613:3,Q1025100:5,Q43332:2,"X-petra":4,Q181172:5,Q20350:12,Q160409:2,Q131633:3,Q648902:2,Q239477:4,Q106187:2,Q20892:2,Q3125051:4,"X-pamukkale":3,Q4092:6,Q513:10,Q43512:10,Q159621:20,Q7296:25,Q172070:15,Q39231:15,Q583:10,Q16990:15,Q524:5,Q43105:10,Q72303:15,Q1374:5,Q60967:10,Q5059:10,Q213360:5,Q3375:4,Q15312:5,Q33910:5,Q377485:5,Q679590:8,Q80299:5,Q43278:4,Q36332:5,Q34221:3,Q38519:2,Q214924:2,Q502371:5,Q210722:2,Q83497:2,Q172822:3,Q48821:15,Q80290:2,Q4132:2,Q133274:1,Q47476:1,Q2946:3,Q205131:2,Q47672:2,Q454019:2,Q272153:3};
+
 
 // ===== 2. Spielzustand: alles, was sich während des Spiels ändert =====
 const zustand = {
@@ -870,7 +877,32 @@ function entfernungKm(a, b) {
 // MAX_PUNKTE bei Volltreffer, danach exponentiell weniger. 2000 = "Härte-Regler".
 const MAX_PUNKTE = 1000;
 const punkteFuer = km => km < 1 ? MAX_PUNKTE : Math.round(MAX_PUNKTE * Math.exp(-km / 2000));
-const kmText = km => km < 1 ? 'unter 1 km' : zahl(Math.round(km)) + ' km';
+const kmText = km => km === 0 ? 'im Zielgebiet' : km < 1 ? 'unter 1 km' : zahl(Math.round(km)) + ' km';
+
+// Nächster Punkt auf der Strecke a–b (lokal flach gerechnet – genau genug für die Wertung)
+function naechsterPunkt(p, a, b) {
+  const c = Math.cos(p.lat * Math.PI / 180);
+  const ax = (a[1] - p.lng) * c, ay = a[0] - p.lat, bx = (b[1] - p.lng) * c, by = b[0] - p.lat;
+  const dx = bx - ax, dy = by - ay, laenge2 = dx * dx + dy * dy;
+  const t = laenge2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / laenge2)) : 0;
+  return L.latLng(a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]));
+}
+const zwischen = (a, b, f) => L.latLng(a.lat + (b.lat - a.lat) * f, a.lng + (b.lng - a.lng) * f);
+// Entfernung vom Tipp zur Zielzone: { km: 0 = Volltreffer in der Zone, punkt: nächster Punkt der Zone }
+function zielAbstand(tipp, ort) {
+  const z = ZONEN[ort.id], mitte = L.latLng(ort.lat, ort.lng);
+  if (!z) return { km: entfernungKm(tipp, mitte), punkt: mitte };
+  let naechster = mitte, d = entfernungKm(tipp, mitte), halb = z;
+  if (typeof z !== 'number') {
+    halb = z.b / 2; d = Infinity;
+    for (const linie of z.l) for (let i = 0; i < linie.length - 1; i++) {
+      const pkt = naechsterPunkt(tipp, linie[i], linie[i + 1]), dd = entfernungKm(tipp, pkt);
+      if (dd < d) { d = dd; naechster = pkt; }
+    }
+  }
+  if (d <= halb) return { km: 0, punkt: tipp };
+  return { km: d - halb, punkt: zwischen(naechster, tipp, halb / d) };
+}
 
 // ===== 4. Die Karte (Leaflet) =====
 const map = L.map('map', {
@@ -1168,6 +1200,9 @@ function starteSpiel() {
   const zuletzt = new Set(leseZuletzt());
   const frisch = mischen(pool.filter(o => !zuletzt.has(o.id))), alt = mischen(pool.filter(o => zuletzt.has(o.id)));
   zustand.liste = [...frisch, ...alt].slice(0, zustand.runden);
+  // Zum Testen: ?ort=<ID> in der Adresse stellt diesen Ort an den Anfang
+  const testOrt = ORTE.find(o => o.id === new URLSearchParams(location.search).get('ort'));
+  if (testOrt) zustand.liste = [testOrt, ...zustand.liste.filter(o => o !== testOrt)].slice(0, zustand.runden);
   merkeZuletzt(zustand.liste.map(o => o.id));
   zustand.runden = zustand.liste.length;
   Object.assign(zustand, { nr: 0, punkte: 0, ergebnisse: [] });
@@ -1222,16 +1257,18 @@ function werteAus() {
   $('#grossbild').hidden = true;
   spielLayer.eachLayer(l => l.dragging && l.dragging.disable());   // nach der Abgabe nicht mehr verschiebbar
   const ort = zustand.liste[zustand.nr - 1], ziel = L.latLng(ort.lat, ort.lng);
-  const km = zustand.tipp ? entfernungKm(zustand.tipp, ziel) : null;
+  const abstand = zustand.tipp ? zielAbstand(zustand.tipp, ort) : null;
+  const km = abstand ? abstand.km : null;
   const p = km === null ? 0 : punkteFuer(km);
   zustand.punkte += p;
   zustand.ergebnisse.push({ ort, km, p });
 
-  // Karte: Ziel, eigener Pin und Verbindungslinie
+  // Karte: Zielzone (grün), Ziel, eigener Pin und Verbindungslinie zum nächsten Punkt der Zone
+  zeichneZone(ort);
   L.marker(ziel, { icon: zielIcon, interactive: false, zIndexOffset: 1000 }).addTo(spielLayer);
   // Ausschnitt so wählen, dass Pin und Ziel im freien Bereich liegen – zwischen der Anzeige oben
   // und dem Blatt unten. Das Blatt hat erst jetzt seine endgültige Höhe, daher messen wir danach.
-  if (zustand.tipp) L.polyline([zustand.tipp, ziel], { color: '#ffffff', weight: 3, opacity: .9, dashArray: '6 8', interactive: false }).addTo(spielLayer);
+  if (zustand.tipp && km > 0) L.polyline([zustand.tipp, abstand.punkt], { color: '#ffffff', weight: 3, opacity: .9, dashArray: '6 8', interactive: false }).addTo(spielLayer);
 
   // Blatt unten: Ergebnis anzeigen
   $('#art').textContent = ort.kategorie + ' · ' + ort.land;
@@ -1241,12 +1278,35 @@ function werteAus() {
   $('#punkteAnzeige').textContent = zahl(zustand.punkte) + ' Pkt';
   $('#aktion').disabled = false;
   $('#aktion').textContent = zustand.nr < zustand.runden ? 'Nächste Runde' : 'Zum Endergebnis';
-  zeigeAufloesung(ziel);
+  zeigeAufloesung(ziel, abstand);
 }
 
-function zeigeAufloesung(ziel) {
+// Zielzone grün einzeichnen: Kreis (Städte, Gebiete) oder breites Band (Riff, Mauer, Kanal, See)
+const ZONEN_STIL = { color: '#22b357', weight: 1.5, opacity: .9, fillColor: '#22b357', fillOpacity: .2, interactive: false };
+let zonenBaender = [];
+function zeichneZone(ort) {
+  const z = ZONEN[ort.id]; zonenBaender = [];
+  if (!z) return;
+  if (typeof z === 'number') { L.circle([ort.lat, ort.lng], { ...ZONEN_STIL, radius: z * 1000 }).addTo(spielLayer); return; }
+  for (const linie of z.l) {
+    const band = L.polyline(linie, { color: '#22b357', opacity: .3, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(spielLayer);
+    band.breiteKm = z.b; band.mitteLat = linie[Math.floor(linie.length / 2)][0];
+    zonenBaender.push(band);
+  }
+  bandBreiten();
+}
+// Ein Band ist eine dicke Linie. Ihre Dicke in Pixeln hängt vom Zoom ab – so bleibt sie z. B. 160 km breit.
+function bandBreiten() {
+  for (const band of zonenBaender) {
+    const meterProPixel = 40075016 * Math.cos(band.mitteLat * Math.PI / 180) / 2 ** (map.getZoom() + 8);
+    band.setStyle({ weight: Math.max(4, band.breiteKm * 1000 / meterProPixel) });
+  }
+}
+map.on('zoomend', bandBreiten);
+
+function zeigeAufloesung(ziel, abstand) {
   const oben = $('#hud').offsetHeight + 30, unten = $('#blatt').offsetHeight + 30;
-  const punkte = zustand.tipp ? [zustand.tipp, ziel] : [ziel];
+  const punkte = zustand.tipp ? [zustand.tipp, abstand.punkt, ziel] : [ziel];
   map.fitBounds(L.latLngBounds(punkte), { paddingTopLeft: [40, oben], paddingBottomRight: [40, unten], maxZoom: zustand.tipp ? 6 : 4, animate: false });
 }
 
