@@ -966,19 +966,19 @@ const farbe = name => { const i = document.createElement('i'); i.style.color = `
 // Wir testen das mit einem einzelnen Kartenbild und entscheiden dann, welche Karte wir zeigen.
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
 let karten = null;   // { leicht: Satellit, schwer: Gelände } – nur wenn Kartenbilder laden dürfen
-let details = null;  // scharfe Schichten für die Geländekarte ab Zoomstufe 9 (Relief mit Wasser + feine Schummerung)
-// Die farbige Geländekarte gibt es nur bis Stufe 8. Beim weiteren Hineinzoomen würde man ihre groben
+let details = null;  // scharfe Schichten für die Geländekarte ab Zoomstufe 6 (Relief mit Wasser + feine Schummerung)
+// Die farbige Geländekarte ist schon ab Stufe 6 grob gerastert. Beim Hineinzoomen würde man ihre groben
 // Pixel sehen – deshalb zeichnen wir sie dann weich (Weichzeichner) und legen scharfe Schichten
 // ohne Ortsnamen darüber: Flüsse, Seen, Küsten und Berge bleiben scharf, die Farben kommen von unten.
 function reliefPruefen() {
   if (!details) return;
-  const z = map.getZoom(), an = zustand.stufe === 'schwer' && z >= 8.75;
+  const z = map.getZoom(), an = zustand.stufe === 'schwer' && z >= 5.75;
   for (const schicht of details.schichten) {
     if (an && !map.hasLayer(schicht)) schicht.addTo(map);
     if (!an && map.hasLayer(schicht)) map.removeLayer(schicht);
   }
   const behaelter = details.basis.getContainer && details.basis.getContainer();
-  if (behaelter) behaelter.style.filter = an ? `blur(${Math.min(18, 1.5 * 2 ** (z - 8)).toFixed(1)}px) saturate(1.1)` : '';
+  if (behaelter) behaelter.style.filter = an ? `blur(${Math.min(28, 0.8 * 1.55 ** (z - 5)).toFixed(1)}px) saturate(1.1)` : '';
 }
 
 // Die Karte hängt an der Schwierigkeit und wird nur auf dem Startbildschirm gewählt.
@@ -1009,8 +1009,8 @@ Promise.all([ladeWelt(), kachelnMoeglich]).then(([welt, kacheln]) => {
     // Ab Stufe 9 legen wir deshalb ein scharfes Relief mit Flüssen und Seen darüber (ebenfalls ohne Ortsnamen).
     const gelaende = L.tileLayer(ESRI + 'World_Physical_Map/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 8, attribution: 'Karte © Esri, US National Park Service' });
     details = { basis: gelaende, schichten: [
-      L.tileLayer(ESRI + 'World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 13, className: 'relief', opacity: 0.8 }),
-      L.tileLayer(ESRI + 'Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 16, className: 'relief', opacity: 0.55 })
+      L.tileLayer(ESRI + 'World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 13, className: 'relief', opacity: 0.7 }),
+      L.tileLayer(ESRI + 'Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 16, className: 'relief', opacity: 0.5 })
     ] };
     map.on('zoomend', reliefPruefen);
     const satellit = L.tileLayer(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 17, attribution: 'Bilder © Esri, Maxar, Earthstar Geographics' });
