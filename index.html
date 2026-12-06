@@ -38,7 +38,7 @@ button:focus-visible{outline:3px solid var(--terrakotta);outline-offset:3px}
 /* Die Karte liegt im Hintergrund und füllt alles */
 #map{position:fixed;inset:0;background:var(--ocean);z-index:0}
 .leaflet-container{background:var(--ocean);font:inherit;cursor:crosshair}
-.leaflet-top{top:calc(env(safe-area-inset-top) + 112px)}
+.leaflet-top{top:calc(env(safe-area-inset-top) + 62px)}
 .leaflet-control-attribution{font-size:10px}
 .relief{mix-blend-mode:multiply}
 .leaflet-marker-draggable{cursor:grab}
@@ -59,35 +59,34 @@ button:focus-visible{outline:3px solid var(--terrakotta);outline-offset:3px}
 </svg>
 
 <style>
-/* Obere Anzeige während des Spiels: schwebende Kapseln über der Karte.
-   Zeile 1: Abbrechen, Runde, Punkte. Zeile 2: Zeitbalken mit Sekunden-Kapsel. */
-.hud{position:fixed;left:0;right:0;top:0;z-index:500;display:none;grid-template-columns:auto auto 1fr auto;gap:8px;align-items:center;
-  padding:calc(env(safe-area-inset-top) + 12px) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
+/* Obere Anzeige während des Spiels: eine schwebende Zeile über der Karte –
+   Abbrechen · [Runde | Zeitbalken | Sekunden] · Punkte. So bleibt möglichst viel Karte frei. */
+.hud{position:fixed;left:0;right:0;top:0;z-index:500;display:none;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;
+  padding:calc(env(safe-area-inset-top) + 10px) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
 .hud.an{display:grid}
 .hud>*{pointer-events:auto}
-.hud b{grid-row:1;font:400 16px/1 var(--titel);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;border-radius:999px;padding:11px 14px}
-#rundeAnzeige{grid-column:2;background:var(--petrol-dunkel);color:var(--pergament);box-shadow:0 3px 0 var(--petrol-tief)}
-#punkteAnzeige{grid-column:4;background:var(--senf);color:var(--ink);box-shadow:0 3px 0 var(--senf-schatten)}
-.zeit{grid-row:2;grid-column:1/-1;display:flex;align-items:center;gap:8px;background:var(--petrol-dunkel);border-radius:999px;padding:5px 5px 5px 14px;box-shadow:0 3px 0 var(--petrol-tief)}
-.balken{flex:1;height:12px;border-radius:6px;background:rgb(251 243 226/.18);overflow:hidden}
-.balken i{display:block;height:100%;width:100%;background:var(--senf);border-radius:6px;transition:width .2s linear}
+.hud b{font:400 15px/1 var(--titel);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+#punkteAnzeige{background:var(--senf);color:var(--ink);border-radius:999px;padding:12px 13px;box-shadow:0 3px 0 var(--senf-schatten)}
+.zeit{display:flex;align-items:center;gap:8px;min-width:0;background:var(--petrol-dunkel);border-radius:999px;padding:5px 5px 5px 13px;box-shadow:0 3px 0 var(--petrol-tief)}
+#rundeAnzeige{color:var(--pergament);flex:none}
+.balken{flex:1;min-width:24px;height:9px;border-radius:5px;background:rgb(251 243 226/.18);overflow:hidden}
+.balken i{display:block;height:100%;width:100%;background:var(--senf);border-radius:5px;transition:width .2s linear}
 .balken.knapp i{background:var(--terrakotta)}
-.sek{min-width:58px;text-align:center;border-radius:999px;padding:5px 10px;background:var(--senf);color:var(--ink);font:400 17px/1 var(--titel);font-variant-numeric:tabular-nums}
+.sek{min-width:50px;text-align:center;border-radius:999px;padding:7px 9px;background:var(--senf);color:var(--ink);font:400 15px/1 var(--titel);font-variant-numeric:tabular-nums}
 .sek::after{content:" s"}
 /* Letzte 10 Sekunden: Zeitbalken und Sekunden blinken rot – einmal pro Sekunde, im Takt des Countdowns */
 .hud.knapp .sek{background:var(--terrakotta);color:#fff}
 .hud.knapp .sek,.hud.knapp .balken{animation:blinken 1s step-end infinite}
 @keyframes blinken{50%{opacity:.25}}
-.hudknopf{grid-row:1;grid-column:1;width:44px;height:44px;border:0;border-radius:50%;background:var(--petrol-dunkel);color:var(--pergament);font-size:17px;font-weight:800;line-height:1;box-shadow:0 3px 0 var(--petrol-tief)}
+.hudknopf{width:44px;height:44px;border:0;border-radius:50%;background:var(--petrol-dunkel);color:var(--pergament);font-size:17px;font-weight:800;line-height:1;box-shadow:0 3px 0 var(--petrol-tief)}
 /* Globus-Knopf links unter der Anzeige: ein Tipp zeigt wieder die ganze Welt */
-.weltknopf{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 124px);z-index:500;display:none;
+.weltknopf{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 66px);z-index:500;display:none;
   width:46px;height:46px;border:0;border-radius:50%;background:var(--petrol-dunkel);color:var(--pergament);box-shadow:0 3px 0 var(--petrol-tief);place-items:center}
 .hud.an ~ .weltknopf{display:grid}
 </style>
 <header class="hud" id="hud">
   <button class="hudknopf" id="abbrechen" type="button" aria-label="Spiel abbrechen">✕</button>
-  <b id="rundeAnzeige">Runde 1/10</b>
-  <div class="zeit"><div class="balken" id="balken"><i id="balkenFill"></i></div><span class="sek" id="sek">45</span></div>
+  <div class="zeit"><b id="rundeAnzeige" aria-label="Runde 1 von 10">1/10</b><div class="balken" id="balken"><i id="balkenFill"></i></div><span class="sek" id="sek">45</span></div>
   <b id="punkteAnzeige">0 Pkt</b>
 </header>
 <button class="weltknopf" id="weltknopf" type="button" aria-label="Zurück zur Weltkarte" title="Ganze Welt zeigen">
@@ -97,14 +96,17 @@ button:focus-visible{outline:3px solid var(--terrakotta);outline-offset:3px}
 
 <style>
 /* Unteres Blatt: Aufgabe, Auflösung und Knopf */
-.blatt{position:fixed;left:0;right:0;bottom:0;z-index:500;display:none;background:var(--pergament);border-radius:28px 28px 0 0;
-  box-shadow:0 -12px 30px rgb(7 44 51/.3);padding:10px max(18px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 18px) max(18px,env(safe-area-inset-left))}
-.blatt::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--pergament-rand);margin:0 auto 12px}
+.blatt{position:fixed;left:0;right:0;bottom:0;z-index:500;display:none;background:var(--pergament);border-radius:24px 24px 0 0;
+  box-shadow:0 -10px 26px rgb(7 44 51/.28);padding:14px max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 14px) max(16px,env(safe-area-inset-left))}
+/* Kompakt beim Raten: kein Hinweistext (der Knopf sagt „Pin auf die Karte setzen“), Fotonachweis nur in der Großansicht */
+#hinweis{display:none}
+.blatt .quelle{display:none}
+.blatt .knopf{min-height:54px;font-size:20px}
 .blatt.an{display:block;animation:hoch .25s ease-out}
 @keyframes hoch{from{transform:translateY(30px);opacity:.4}}
 .innen{max-width:560px;margin:0 auto}
-.art{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--terrakotta)}
-.ortname{font:400 clamp(24px,6.8vw,36px)/1.06 var(--titel);color:var(--petrol);margin:2px 0 4px;text-wrap:balance;hyphens:manual}
+.art{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--terrakotta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ortname{font:400 clamp(22px,7vw,30px)/1.04 var(--titel);color:var(--petrol);margin:2px 0 0;text-wrap:balance;hyphens:manual}
 .hinweis{color:#5b4c3a;background:var(--pergament2);border-radius:14px;padding:10px 14px;font-size:14px;font-weight:800;margin:0 0 12px}
 .hinweis:empty{display:none}
 .ergebnis{display:flex;margin:6px 0 14px;background:var(--petrol);color:var(--pergament);border-radius:18px;box-shadow:0 5px 0 var(--petrol-tief)}
@@ -125,12 +127,12 @@ button:focus-visible{outline:3px solid var(--terrakotta);outline-offset:3px}
 <style>
 /* Bild zum Ort: kleines Vorschaubild neben dem Namen, damit die Karte Platz hat.
    Antippen öffnet die Großansicht über dem ganzen Bildschirm. */
-.kopf{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.kopf{display:flex;gap:12px;align-items:center;margin-bottom:12px}
 .texte{flex:1;min-width:0}
-.ortbild{flex:none;position:relative;width:clamp(92px,26vw,150px);aspect-ratio:4/3;padding:0;border:4px solid #fff;border-radius:12px;overflow:hidden;background:var(--pergament2);cursor:zoom-in;box-shadow:0 3px 8px rgb(0 0 0/.22);transform:rotate(-3deg);margin:4px 2px}
+.ortbild{flex:none;position:relative;width:clamp(64px,18vw,88px);aspect-ratio:4/3;padding:0;border:3px solid #fff;border-radius:12px;overflow:hidden;background:var(--pergament2);cursor:zoom-in;box-shadow:0 3px 8px rgb(0 0 0/.22);transform:rotate(-3deg);margin:4px 2px}
 .ortbild[hidden]{display:none}
 .ortbild img{display:block;width:100%;height:100%;object-fit:cover}
-.lupe{position:absolute;right:4px;bottom:4px;width:22px;height:22px;border-radius:6px;background:rgb(0 0 0/.55);color:#fff;display:grid;place-items:center}
+.lupe{position:absolute;right:2px;bottom:2px;width:18px;height:18px;border-radius:6px;background:rgb(0 0 0/.55);color:#fff;display:grid;place-items:center}
 .quelle{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .quelle a{color:inherit}
 .grossbild{position:fixed;inset:0;z-index:950;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgb(3 12 20/.93);
@@ -159,7 +161,7 @@ button:focus-visible{outline:3px solid var(--terrakotta);outline-offset:3px}
       <div><small>Punkte</small><strong id="rundenpunkte">–</strong></div>
     </div>
     <ol class="rundenliste" id="rundenliste" hidden></ol>
-    <button class="knopf" id="aktion" disabled>Erst Pin setzen</button>
+    <button class="knopf" id="aktion" disabled>Pin auf die Karte setzen</button>
   </div>
 </section>
 
@@ -1416,7 +1418,7 @@ function naechsteRunde() {
   zustand.nr++; zustand.tipp = null; zustand.phase = 'raten';
   spielLayer.clearLayers();
   const ort = zustand.liste[zustand.nr - 1];
-  $('#rundeAnzeige').textContent = `Runde ${zustand.nr}/${zustand.runden}`;
+  $('#rundeAnzeige').textContent = `${zustand.nr}/${zustand.runden}`; $('#rundeAnzeige').setAttribute('aria-label', `Runde ${zustand.nr} von ${zustand.runden}`);
   $('#punkteAnzeige').textContent = zahl(zustand.punkte) + ' Pkt';
   $('#art').textContent = { Hauptstadt: 'Wo liegt diese Hauptstadt?', Stadt: 'Wo liegt diese Stadt?', Wahrzeichen: 'Wo steht dieses Wahrzeichen?' }[ort.kategorie];
   $('#ortname').textContent = ort.name;
@@ -1424,7 +1426,7 @@ function naechsteRunde() {
   passeNamenAn();
   $('#hinweis').textContent = 'Tippe auf die Karte, um deinen Pin zu setzen. Zoomen mit zwei Fingern.';
   $('#hinweis').hidden = false; $('#ergebnis').hidden = true;
-  $('#aktion').disabled = true; $('#aktion').textContent = 'Erst Pin setzen'; $('#aktion').classList.remove('rot');
+  $('#aktion').disabled = true; $('#aktion').textContent = 'Pin auf die Karte setzen'; $('#aktion').classList.remove('rot');
   startAnsicht();   // erst jetzt: Bild und Text sind gesetzt, das Blatt hat seine endgültige Höhe
   // Countdown: wir merken uns den Endzeitpunkt und vergleichen regelmäßig mit der Uhr
   zustand.ende = Date.now() + zustand.zeit * 1000;
