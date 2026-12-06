@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Geoguesser Prototyp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* VOICE: Spieleabend unter Freunden – schnell, klar, ein bisschen Wettkampf.
+   IDEA: Ein Globus-Spielbrett: die Weltkarte füllt den ganzen Bildschirm, alles andere schwebt darüber.
+   PICTURE: Die Karte selbst – tiefes Meer, sandfarbene Kontinente, korallenroter Pin, goldenes Ziel.
+   COLOUR and TYPE: Meerblau dominiert, Sand als Stütze, Gold für Ziel und Haupt-Knopf; Rubik.
+   LAYOUT: Vollbild-Karte, oben schmale Anzeige (Runde, Zeit, Punkte), unten ein Blatt mit Aufgabe und Knopf. */
+:root{color-scheme:light dark;
+  --ocean:light-dark(#2a6f97,#0b2233);--see:light-dark(#2a6f97,#0b2233);--fluss:light-dark(#3f86b5,#3d7fae);--netz:light-dark(rgb(20 33 43/.16),rgb(238 243 246/.16));--land:light-dark(#f4e9d0,#2b4659);--land2:light-dark(#ecdfc0,#33536a);--land3:light-dark(#f8f0de,#27404f);--land4:light-dark(#e6d6b2,#2f4c5c);--land5:light-dark(#f0e4c8,#38566b);--grenze:light-dark(#a88d5c,#7f9db3);
+  --panel:light-dark(#ffffff,#13293a);--ink:light-dark(#14212b,#eef3f6);--muted:light-dark(#566673,#a3b5c2);
+  --linie:light-dark(#e3e8ec,#24425a);--gold:#ffc93c;--koralle:#ff5a4e;--schatten:0 10px 30px rgb(5 20 35/.28)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--ocean);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+/* Die Karte liegt im Hintergrund und füllt alles */
+#map{position:fixed;inset:0;background:var(--ocean);z-index:0}
+.leaflet-container{background:var(--ocean);font:inherit;cursor:crosshair}
+.leaflet-top{top:calc(env(safe-area-inset-top) + 56px)}
+.leaflet-control-attribution{font-size:10px}
+.ladehinweis{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-weight:500;z-index:1}
+</style>
+<div id="map" aria-label="Weltkarte – tippe, um deinen Pin zu setzen"></div>
+<div class="ladehinweis" id="ladehinweis">Weltkarte wird geladen …</div>
+
+<style>
+/* Obere Anzeige während des Spiels */
+.hud{position:fixed;left:0;right:0;top:0;z-index:500;display:none;align-items:center;gap:12px;
+  padding:calc(env(safe-area-inset-top) + 10px) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));
+  background:linear-gradient(var(--panel),color-mix(in srgb,var(--panel) 88%,transparent));box-shadow:var(--schatten)}
+.hud.an{display:flex}
+.hud b{font-weight:700;white-space:nowrap}
+.zeit{flex:1;display:flex;align-items:center;gap:8px}
+.balken{flex:1;height:10px;border-radius:5px;background:var(--linie);overflow:hidden}
+.balken i{display:block;height:100%;width:100%;background:var(--gold);border-radius:5px;transition:width .2s linear}
+.balken.knapp i{background:var(--koralle)}
+.sek{font-variant-numeric:tabular-nums;width:2.6em;text-align:right;font-weight:700}
+</style>
+<header class="hud" id="hud">
+  <b id="rundeAnzeige">Runde 1/10</b>
+  <div class="zeit"><div class="balken" id="balken"><i id="balkenFill"></i></div><span class="sek" id="sek">45</span></div>
+  <b id="punkteAnzeige">0 Pkt</b>
+</header>
+
+<style>
+/* Unteres Blatt: Aufgabe, Auflösung und Knopf */
+.blatt{position:fixed;left:0;right:0;bottom:0;z-index:500;display:none;background:var(--panel);border-radius:22px 22px 0 0;
+  box-shadow:var(--schatten);padding:16px max(18px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 16px) max(18px,env(safe-area-inset-left))}
+.blatt.an{display:block;animation:hoch .25s ease-out}
+@keyframes hoch{from{transform:translateY(30px);opacity:.4}}
+.innen{max-width:560px;margin:0 auto}
+.art{font-size:13px;font-weight:500;color:var(--muted)}
+.ortname{font-size:clamp(26px,7vw,36px);line-height:1.05;font-weight:800;margin:2px 0 4px;text-wrap:balance}
+.hinweis{color:var(--muted);font-size:15px;margin:0 0 12px}
+.ergebnis{display:flex;gap:10px;margin:8px 0 14px}
+.ergebnis[hidden]{display:none}
+.ergebnis div{flex:1;background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:14px;padding:10px 12px}
+.ergebnis small{display:block;color:var(--muted);font-size:13px}
+.ergebnis strong{font-size:22px;font-weight:800;white-space:nowrap}
+.knopf{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--gold);color:#14212b;font-size:17px;font-weight:700}
+.knopf:disabled{background:var(--linie);color:var(--muted);cursor:default}
+.knopf.zweit{background:transparent;border:2px solid var(--linie);color:var(--ink);margin-top:10px}
+</style>
+<section class="blatt" id="blatt" aria-live="polite">
+  <div class="innen">
+    <div class="art" id="art">Hauptstadt</div>
+    <div class="ortname" id="ortname">–</div>
+    <p class="hinweis" id="hinweis">Tippe auf die Karte, um deinen Pin zu setzen.</p>
+    <div class="ergebnis" id="ergebnis" hidden>
+      <div><small>Entfernung</small><strong id="entfernung">–</strong></div>
+      <div><small>Punkte</small><strong id="rundenpunkte">–</strong></div>
+    </div>
+    <button class="knopf" id="aktion" disabled>Erst Pin setzen</button>
+  </div>
+</section>
+
+<style>
+/* Startbildschirm und Endergebnis schweben als Karte über der abgedunkelten Weltkarte */
+.ebene{position:fixed;inset:0;z-index:800;display:none;align-items:center;justify-content:center;overflow-y:auto;
+  padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 20px);background:rgb(6 22 36/.55)}
+.ebene.an{display:flex}
+.karte{width:100%;max-width:460px;background:var(--panel);border-radius:24px;padding:24px 22px;box-shadow:var(--schatten);margin:auto}
+h1{font-size:44px;line-height:1.05;font-weight:800;margin:0;letter-spacing:-.01em}
+h1 span{color:var(--koralle)}
+.unter{color:var(--muted);margin:6px 0 18px}
+.gruppe{margin:0 0 14px}
+.gruppe>div:first-child{font-size:13px;font-weight:500;color:var(--muted);margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--linie);background:transparent;font-weight:500}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.rekord{display:flex;justify-content:space-between;gap:12px;padding:12px 0;margin:4px 0 16px;border-top:1px solid var(--linie);border-bottom:1px solid var(--linie)}
+.rekord strong{white-space:nowrap}
+.klein{font-size:13px;color:var(--muted);margin:14px 0 0}
+.gesamt{font-size:clamp(44px,13vw,60px);font-weight:800;line-height:1;margin:8px 0 2px;font-variant-numeric:tabular-nums}
+.liste{list-style:none;padding:0;margin:16px 0;max-height:38vh;overflow-y:auto}
+.liste li{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto auto;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--linie);font-size:15px}
+.liste li span:first-child{color:var(--muted);font-variant-numeric:tabular-nums}
+.liste .km{color:var(--muted);white-space:nowrap;font-size:13px}
+.liste .p{font-weight:700;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;min-width:3.6em}
+.neu{display:inline-block;background:var(--gold);color:#14212b;border-radius:10px;padding:2px 10px;font-weight:700;font-size:14px}
+</style>
+<section class="ebene an" id="start">
+  <div class="karte">
+    <h1>Geo<span>guesser</span></h1>
+    <p class="unter">Prototyp für einen Spieler. Finde den Ort auf der Weltkarte, bevor die Zeit abläuft – je näher, desto mehr Punkte.</p>
+    <div class="gruppe"><div>Kategorie</div><div class="chips" data-feld="kat">
+      <button data-wert="alle" aria-pressed="true">Gemischt</button><button data-wert="Hauptstadt" aria-pressed="false">Hauptstädte</button><button data-wert="Wahrzeichen" aria-pressed="false">Wahrzeichen</button></div></div>
+    <div class="gruppe"><div>Runden</div><div class="chips" data-feld="runden">
+      <button data-wert="5" aria-pressed="false">5</button><button data-wert="10" aria-pressed="true">10</button><button data-wert="15" aria-pressed="false">15</button></div></div>
+    <div class="gruppe"><div>Zeit pro Runde</div><div class="chips" data-feld="zeit">
+      <button data-wert="30" aria-pressed="false">30 s</button><button data-wert="45" aria-pressed="true">45 s</button><button data-wert="60" aria-pressed="false">60 s</button></div></div>
+    <div class="rekord"><span>Dein Rekord auf diesem Gerät</span><strong id="rekord">noch keiner</strong></div>
+    <button class="knopf" id="los" disabled>Karte lädt …</button>
+    <p class="klein">Bilder, Profile und Multiplayer folgen in den nächsten Phasen. Kartendaten: Natural Earth.</p>
+  </div>
+</section>
+
+<section class="ebene" id="ende">
+  <div class="karte">
+    <div class="art">Endergebnis</div>
+    <div class="gesamt" id="gesamt">0</div>
+    <div class="unter" id="gesamtText">von 10.000 möglichen Punkten</div>
+    <ol class="liste" id="liste"></ol>
+    <button class="knopf" id="nochmal">Nochmal spielen</button>
+    <button class="knopf zweit" id="zumStart">Einstellungen ändern</button>
+  </div>
+</section>
+
+<style>
+/* Pins auf der Karte – reines CSS, weil externe Bilder hier nicht laden */
+.pin{width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--koralle);border:3px solid #fff;box-shadow:0 3px 8px rgb(0 0 0/.35)}
+.ziel{width:30px;height:30px;border-radius:50%;background:var(--gold);border:4px solid #14212b;box-shadow:0 0 0 6px rgb(255 201 60/.35),0 3px 10px rgb(0 0 0/.4);animation:puls 1.4s ease-out infinite}
+@keyframes puls{50%{box-shadow:0 0 0 12px rgb(255 201 60/.12),0 3px 10px rgb(0 0 0/.4)}}
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+// ===== 1. Die Orte (aus data/orte.json) =====
+const ORTE = [
+{"id": "berlin", "name": "Berlin", "land": "Deutschland", "lat": 52.52, "lng": 13.405, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "paris", "name": "Paris", "land": "Frankreich", "lat": 48.8566, "lng": 2.3522, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "london", "name": "London", "land": "Vereinigtes Königreich", "lat": 51.5074, "lng": -0.1278, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "madrid", "name": "Madrid", "land": "Spanien", "lat": 40.4168, "lng": -3.7038, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "rom", "name": "Rom", "land": "Italien", "lat": 41.9028, "lng": 12.4964, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "wien", "name": "Wien", "land": "Österreich", "lat": 48.2082, "lng": 16.3738, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "bern", "name": "Bern", "land": "Schweiz", "lat": 46.948, "lng": 7.4474, "kategorie": "Hauptstadt", "schwierigkeit": 2},
+{"id": "amsterdam", "name": "Amsterdam", "land": "Niederlande", "lat": 52.3676, "lng": 4.9041, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "bruessel", "name": "Brüssel", "land": "Belgien", "lat": 50.8503, "lng": 4.3517, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "lissabon", "name": "Lissabon", "land": "Portugal", "lat": 38.7223, "lng": -9.1393, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "dublin", "name": "Dublin", "land": "Irland", "lat": 53.3498, "lng": -6.2603, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "kopenhagen", "name": "Kopenhagen", "land": "Dänemark", "lat": 55.6761, "lng": 12.5683, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "oslo", "name": "Oslo", "land": "Norwegen", "lat": 59.9139, "lng": 10.7522, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "stockholm", "name": "Stockholm", "land": "Schweden", "lat": 59.3293, "lng": 18.0686, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "helsinki", "name": "Helsinki", "land": "Finnland", "lat": 60.1699, "lng": 24.9384, "kategorie": "Hauptstadt", "schwierigkeit": 2},
+{"id": "reykjavik", "name": "Reykjavík", "land": "Island", "lat": 64.1466, "lng": -21.9426, "kategorie": "Hauptstadt", "schwierigkeit": 2},
+{"id": "warschau", "name": "Warschau", "land": "Polen", "lat": 52.2297, "lng": 21.0122, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "prag", "name": "Prag", "land": "Tschechien", "lat": 50.0755, "lng": 14.4378, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "budapest", "name": "Budapest", "land": "Ungarn", "lat": 47.4979, "lng": 19.0402, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "athen", "name": "Athen", "land": "Griechenland", "lat": 37.9838, "lng": 23.7275, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "ankara", "name": "Ankara", "land": "Türkei", "lat": 39.9334, "lng": 32.8597, "kategorie": "Hauptstadt", "schwierigkeit": 2},
+{"id": "moskau", "name": "Moskau", "land": "Russland", "lat": 55.7558, "lng": 37.6173, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "kiew", "name": "Kiew", "land": "Ukraine", "lat": 50.4501, "lng": 30.5234, "kategorie": "Hauptstadt", "schwierigkeit": 2},
+{"id": "kairo", "name": "Kairo", "land": "Ägypten", "lat": 30.0444, "lng": 31.2357, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "nairobi", "name": "Nairobi", "land": "Kenia", "lat": -1.2921, "lng": 36.8219, "kategorie": "Hauptstadt", "schwierigkeit": 2},
+{"id": "pretoria", "name": "Pretoria", "land": "Südafrika", "lat": -25.7479, "lng": 28.2293, "kategorie": "Hauptstadt", "schwierigkeit": 3},
+{"id": "abuja", "name": "Abuja", "land": "Nigeria", "lat": 9.0765, "lng": 7.3986, "kategorie": "Hauptstadt", "schwierigkeit": 3},
+{"id": "rabat", "name": "Rabat", "land": "Marokko", "lat": 34.0209, "lng": -6.8416, "kategorie": "Hauptstadt", "schwierigkeit": 2},
+{"id": "addis-abeba", "name": "Addis Abeba", "land": "Äthiopien", "lat": 9.03, "lng": 38.74, "kategorie": "Hauptstadt", "schwierigkeit": 3},
+{"id": "washington", "name": "Washington, D.C.", "land": "USA", "lat": 38.9072, "lng": -77.0369, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "ottawa", "name": "Ottawa", "land": "Kanada", "lat": 45.4215, "lng": -75.6972, "kategorie": "Hauptstadt", "schwierigkeit": 2},
+{"id": "mexiko-stadt", "name": "Mexiko-Stadt", "land": "Mexiko", "lat": 19.4326, "lng": -99.1332, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "havanna", "name": "Havanna", "land": "Kuba", "lat": 23.1136, "lng": -82.3666, "kategorie": "Hauptstadt", "schwierigkeit": 2},
+{"id": "bogota", "name": "Bogotá", "land": "Kolumbien", "lat": 4.711, "lng": -74.0721, "kategorie": "Hauptstadt", "schwierigkeit": 2},
+{"id": "lima", "name": "Lima", "land": "Peru", "lat": -12.0464, "lng": -77.0428, "kategorie": "Hauptstadt", "schwierigkeit": 2},
+{"id": "brasilia", "name": "Brasília", "land": "Brasilien", "lat": -15.7939, "lng": -47.8828, "kategorie": "Hauptstadt", "schwierigkeit": 3},
+{"id": "buenos-aires", "name": "Buenos Aires", "land": "Argentinien", "lat": -34.6037, "lng": -58.3816, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "santiago", "name": "Santiago de Chile", "land": "Chile", "lat": -33.4489, "lng": -70.6693, "kategorie": "Hauptstadt", "schwierigkeit": 2},
+{"id": "canberra", "name": "Canberra", "land": "Australien", "lat": -35.2809, "lng": 149.13, "kategorie": "Hauptstadt", "schwierigkeit": 3},
+{"id": "wellington", "name": "Wellington", "land": "Neuseeland", "lat": -41.2865, "lng": 174.7762, "kategorie": "Hauptstadt", "schwierigkeit": 2},
+{"id": "tokio", "name": "Tokio", "land": "Japan", "lat": 35.6762, "lng": 139.6503, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "peking", "name": "Peking", "land": "China", "lat": 39.9042, "lng": 116.4074, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "seoul", "name": "Seoul", "land": "Südkorea", "lat": 37.5665, "lng": 126.978, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "neu-delhi", "name": "Neu-Delhi", "land": "Indien", "lat": 28.6139, "lng": 77.209, "kategorie": "Hauptstadt", "schwierigkeit": 2},
+{"id": "bangkok", "name": "Bangkok", "land": "Thailand", "lat": 13.7563, "lng": 100.5018, "kategorie": "Hauptstadt", "schwierigkeit": 1},
+{"id": "hanoi", "name": "Hanoi", "land": "Vietnam", "lat": 21.0278, "lng": 105.8342, "kategorie": "Hauptstadt", "schwierigkeit": 2},
+{"id": "jakarta", "name": "Jakarta", "land": "Indonesien", "lat": -6.2088, "lng": 106.8456, "kategorie": "Hauptstadt", "schwierigkeit": 2},
+{"id": "manila", "name": "Manila", "land": "Philippinen", "lat": 14.5995, "lng": 120.9842, "kategorie": "Hauptstadt", "schwierigkeit": 2},
+{"id": "riad", "name": "Riad", "land": "Saudi-Arabien", "lat": 24.7136, "lng": 46.6753, "kategorie": "Hauptstadt", "schwierigkeit": 2},
+{"id": "teheran", "name": "Teheran", "land": "Iran", "lat": 35.6892, "lng": 51.389, "kategorie": "Hauptstadt", "schwierigkeit": 2},
+{"id": "islamabad", "name": "Islamabad", "land": "Pakistan", "lat": 33.6844, "lng": 73.0479, "kategorie": "Hauptstadt", "schwierigkeit": 3},
+{"id": "kathmandu", "name": "Kathmandu", "land": "Nepal", "lat": 27.7172, "lng": 85.324, "kategorie": "Hauptstadt", "schwierigkeit": 3},
+{"id": "eiffelturm", "name": "Eiffelturm", "land": "Frankreich", "lat": 48.8584, "lng": 2.2945, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "kolosseum", "name": "Kolosseum", "land": "Italien", "lat": 41.8902, "lng": 12.4922, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "freiheitsstatue", "name": "Freiheitsstatue", "land": "USA", "lat": 40.6892, "lng": -74.0445, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "opernhaus-sydney", "name": "Opernhaus Sydney", "land": "Australien", "lat": -33.8568, "lng": 151.2153, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "machu-picchu", "name": "Machu Picchu", "land": "Peru", "lat": -13.1631, "lng": -72.545, "kategorie": "Wahrzeichen", "schwierigkeit": 2},
+{"id": "taj-mahal", "name": "Taj Mahal", "land": "Indien", "lat": 27.1751, "lng": 78.0421, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "cristo-redentor", "name": "Cristo Redentor", "land": "Brasilien", "lat": -22.9519, "lng": -43.2105, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "brandenburger-tor", "name": "Brandenburger Tor", "land": "Deutschland", "lat": 52.5163, "lng": 13.3777, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "golden-gate-bridge", "name": "Golden Gate Bridge", "land": "USA", "lat": 37.8199, "lng": -122.4783, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "pyramiden-gizeh", "name": "Pyramiden von Gizeh", "land": "Ägypten", "lat": 29.9792, "lng": 31.1342, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "big-ben", "name": "Big Ben", "land": "Vereinigtes Königreich", "lat": 51.5007, "lng": -0.1246, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "akropolis", "name": "Akropolis", "land": "Griechenland", "lat": 37.9715, "lng": 23.7257, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "sagrada-familia", "name": "Sagrada Família", "land": "Spanien", "lat": 41.4036, "lng": 2.1744, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "turm-pisa", "name": "Schiefer Turm von Pisa", "land": "Italien", "lat": 43.723, "lng": 10.3966, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "neuschwanstein", "name": "Schloss Neuschwanstein", "land": "Deutschland", "lat": 47.5576, "lng": 10.7498, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "koelner-dom", "name": "Kölner Dom", "land": "Deutschland", "lat": 50.9413, "lng": 6.9583, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "stonehenge", "name": "Stonehenge", "land": "Vereinigtes Königreich", "lat": 51.1789, "lng": -1.8262, "kategorie": "Wahrzeichen", "schwierigkeit": 2},
+{"id": "petersdom", "name": "Petersdom", "land": "Vatikanstadt", "lat": 41.9022, "lng": 12.4539, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "roter-platz", "name": "Roter Platz / Kreml", "land": "Russland", "lat": 55.7539, "lng": 37.6208, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "hagia-sophia", "name": "Hagia Sophia", "land": "Türkei", "lat": 41.0086, "lng": 28.9802, "kategorie": "Wahrzeichen", "schwierigkeit": 2},
+{"id": "chinesische-mauer", "name": "Chinesische Mauer (Badaling)", "land": "China", "lat": 40.3597, "lng": 116.02, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "verbotene-stadt", "name": "Verbotene Stadt", "land": "China", "lat": 39.9163, "lng": 116.3972, "kategorie": "Wahrzeichen", "schwierigkeit": 2},
+{"id": "angkor-wat", "name": "Angkor Wat", "land": "Kambodscha", "lat": 13.4125, "lng": 103.867, "kategorie": "Wahrzeichen", "schwierigkeit": 2},
+{"id": "burj-khalifa", "name": "Burj Khalifa", "land": "Vereinigte Arabische Emirate", "lat": 25.1972, "lng": 55.2744, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "petra", "name": "Petra", "land": "Jordanien", "lat": 30.3285, "lng": 35.4444, "kategorie": "Wahrzeichen", "schwierigkeit": 2},
+{"id": "fuji", "name": "Fuji", "land": "Japan", "lat": 35.3606, "lng": 138.7274, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "times-square", "name": "Times Square", "land": "USA", "lat": 40.758, "lng": -73.9855, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "mount-rushmore", "name": "Mount Rushmore", "land": "USA", "lat": 43.8791, "lng": -103.4591, "kategorie": "Wahrzeichen", "schwierigkeit": 2},
+{"id": "grand-canyon", "name": "Grand Canyon", "land": "USA", "lat": 36.1069, "lng": -112.1129, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "niagarafaelle", "name": "Niagarafälle", "land": "Kanada/USA", "lat": 43.0896, "lng": -79.0849, "kategorie": "Wahrzeichen", "schwierigkeit": 1},
+{"id": "chichen-itza", "name": "Chichén Itzá", "land": "Mexiko", "lat": 20.6843, "lng": -88.5678, "kategorie": "Wahrzeichen", "schwierigkeit": 2},
+{"id": "uluru", "name": "Uluru", "land": "Australien", "lat": -25.3444, "lng": 131.0369, "kategorie": "Wahrzeichen", "schwierigkeit": 2},
+{"id": "tafelberg", "name": "Tafelberg", "land": "Südafrika", "lat": -33.9628, "lng": 18.4098, "kategorie": "Wahrzeichen", "schwierigkeit": 2},
+{"id": "iguazu", "name": "Iguazú-Wasserfälle", "land": "Argentinien/Brasilien", "lat": -25.6953, "lng": -54.4367, "kategorie": "Wahrzeichen", "schwierigkeit": 3},
+{"id": "osterinsel", "name": "Moai auf der Osterinsel", "land": "Chile", "lat": -27.1127, "lng": -109.3497, "kategorie": "Wahrzeichen", "schwierigkeit": 2},
+{"id": "atomium", "name": "Atomium", "land": "Belgien", "lat": 50.8949, "lng": 4.3415, "kategorie": "Wahrzeichen", "schwierigkeit": 2},
+{"id": "marina-bay-sands", "name": "Marina Bay Sands", "land": "Singapur", "lat": 1.2834, "lng": 103.8607, "kategorie": "Wahrzeichen", "schwierigkeit": 2},
+{"id": "kilimandscharo", "name": "Kilimandscharo", "land": "Tansania", "lat": -3.0674, "lng": 37.3556, "kategorie": "Wahrzeichen", "schwierigkeit": 2},
+{"id": "alhambra", "name": "Alhambra", "land": "Spanien", "lat": 37.1761, "lng": -3.5881, "kategorie": "Wahrzeichen", "schwierigkeit": 2},
+{"id": "matterhorn", "name": "Matterhorn", "land": "Schweiz", "lat": 45.9763, "lng": 7.6586, "kategorie": "Wahrzeichen", "schwierigkeit": 2},
+{"id": "victoriafaelle", "name": "Victoriafälle", "land": "Sambia/Simbabwe", "lat": -17.9243, "lng": 25.8572, "kategorie": "Wahrzeichen", "schwierigkeit": 3},
+{"id": "cn-tower", "name": "CN Tower", "land": "Kanada", "lat": 43.6426, "lng": -79.3871, "kategorie": "Wahrzeichen", "schwierigkeit": 2},
+{"id": "petronas-towers", "name": "Petronas Towers", "land": "Malaysia", "lat": 3.1579, "lng": 101.7116, "kategorie": "Wahrzeichen", "schwierigkeit": 2}
+];
+
+// ===== 2. Spielzustand: alles, was sich während des Spiels ändert =====
+const zustand = {
+  kat: 'alle', runden: 10, zeit: 45,   // Einstellungen
+  liste: [], nr: 0, punkte: 0,          // gezogene Orte, aktuelle Runde, Gesamtpunkte
+  tipp: null, ergebnisse: [],           // gesetzter Pin und Ergebnisse pro Runde
+  phase: 'start', ende: 0, uhr: null    // start | raten | aufloesung | ende
+};
+const $ = s => document.querySelector(s);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const zahl = n => n.toLocaleString('de-DE');
+
+// ===== 3. Mathe: Entfernung (Haversine) und Punkte =====
+// Haversine berechnet die Luftlinie zwischen zwei Punkten auf der Erdkugel.
+function entfernungKm(a, b) {
+  const R = 6371, rad = x => x * Math.PI / 180;
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+// MAX_PUNKTE bei Volltreffer, danach exponentiell weniger. 2000 = "Härte-Regler".
+const MAX_PUNKTE = 1000;
+const punkteFuer = km => km < 1 ? MAX_PUNKTE : Math.round(MAX_PUNKTE * Math.exp(-km / 2000));
+const kmText = km => km < 1 ? 'unter 1 km' : zahl(Math.round(km)) + ' km';
+
+// ===== 4. Die Karte (Leaflet) =====
+const map = L.map('map', {
+  zoomControl: false, attributionControl: false,
+  renderer: L.canvas({ padding: 0.5 }),   // zeichnet auch etwas außerhalb des Bildschirms vor – beim Verschieben bleibt nichts leer
+  zoomSnap: 0.25, maxZoom: 8, worldCopyJump: false,
+  inertia: false   // kein Nachrutschen beim Wischen: die Karte bleibt genau dort, wo der Finger loslässt
+});
+// Weiche Grenze: Die Karte darf frei verschoben werden – auch so weit, dass Orte ganz im Süden
+// (z. B. Neuseeland) über das Blatt unten rutschen. Nur wenn die Mitte zu weit wegwandert,
+// schieben wir sie zurück. (Eine feste Grenze würde bei kleinem Zoom jedes Verschieben sperren.)
+map.on('moveend', () => {
+  const c = map.getCenter();
+  const lat = Math.max(-65, Math.min(75, c.lat)), lng = Math.max(-180, Math.min(180, c.lng));
+  if (lat !== c.lat || lng !== c.lng) map.panTo([lat, lng]);
+});
+const startAnsicht = () => {
+  const z = Math.max(0.5, Math.log2(map.getSize().x / 256));   // so groß, dass die Welt die Breite füllt
+  map.setMinZoom(Math.max(0, z - 0.5));
+  map.setView([25, 10], z);
+};
+startAnsicht();
+const spielLayer = L.layerGroup().addTo(map);   // hier landen Pins und Linien
+
+// Länderumrisse laden. Mehrere Quellen, falls eine nicht erreichbar ist.
+const ladeSkript = src => new Promise((ok, fehler) => {
+  const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fehler; document.head.appendChild(s);
+});
+async function ladeEins(urls) { for (const u of urls) { try { await ladeSkript(u); return; } catch (e) {} } throw new Error('nicht geladen'); }
+
+// Kartendaten laden. Hauptquelle: Natural Earth 50m als Paket mit mehreren Ebenen
+// (Länder, Seen, Flüsse, Bundesstaaten von USA/Kanada/Australien/Brasilien).
+// Ersatzquellen, falls die nicht erreichbar ist: nur Länder (world-atlas) bzw. gröbere Länder (datamaps).
+async function ladeWelt() {
+  try {
+    await ladeEins(['https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js', 'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js']);
+  } catch (e) { return null; }
+  const ebene = (t, name) => t.objects[name] ? topojson.feature(t, t.objects[name]) : null;
+  // Nachbarländer bekommen verschiedene Farbtöne (wie auf einer Schul-Landkarte),
+  // damit Grenzen sofort ins Auge fallen. topojson.neighbors liefert für jedes Land seine Nachbarn.
+  const laenderGefaerbt = (t, name) => {
+    const geo = ebene(t, name), nachbarn = topojson.neighbors(t.objects[name].geometries), farben = [];
+    geo.features.forEach((f, i) => {
+      const belegt = new Set(nachbarn[i].map(n => farben[n]));
+      farben[i] = [0, 1, 2, 3, 4].find(k => !belegt.has(k)) ?? i % 5;
+      f.properties = { ...(f.properties || {}), farbe: farben[i] };
+    });
+    return geo;
+  };
+  try {
+    const t = (await import('https://cdn.jsdelivr.net/npm/sane-topojson@4.0.0/dist/world_50m.json/+esm')).default;
+    return { laender: laenderGefaerbt(t, 'countries'), seen: ebene(t, 'lakes'), fluesse: ebene(t, 'rivers'), regionen: ebene(t, 'subunits') };
+  } catch (e) {}
+  try {
+    const t = (await import('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json/+esm')).default;
+    return { laender: laenderGefaerbt(t, 'countries') };
+  } catch (e) {}
+  try {
+    await ladeEins(['https://cdnjs.cloudflare.com/ajax/libs/d3/3.5.17/d3.min.js']);
+    await ladeEins(['https://cdnjs.cloudflare.com/ajax/libs/datamaps/0.5.9/datamaps.world.min.js', 'https://cdn.jsdelivr.net/npm/datamaps@0.5.9/dist/datamaps.world.min.js']);
+    const topo = window.Datamap.prototype.worldTopo;
+    return { laender: laenderGefaerbt(topo, Object.keys(topo.objects)[0]) };
+  } catch (e) { return null; }
+}
+
+// Kartendaten aufräumen:
+// 1. Russland und Fidschi reichen über die Datumsgrenze (180°). In den Rohdaten springt ihr Umriss
+//    dort von +180 auf −180 – die Karte würde quer über die Welt zeichnen. Solche Umrisse rechnen
+//    wir komplett auf die Ostseite um (−170° wird zu +190°).
+// 2. Die Antarktis lassen wir weg: dort gibt es keine Spielorte, und in dieser
+//    Kartenprojektion würde sie als riesiges Band am unteren Rand erscheinen.
+function raeumeAuf(geo) {
+  const springt = r => r.some((c, i) => i && Math.abs(c[0] - r[i - 1][0]) > 180);
+  const ring = r => { if (springt(r)) r.forEach(c => { if (c[0] < 0) c[0] += 360; }); };
+  geo.features = geo.features.filter(f => f.geometry && f.id !== 'ATA' && f.id !== '010' && (f.properties || {}).name !== 'Antarctica');
+  for (const f of geo.features) {
+    const g = f.geometry;
+    if (g.type === 'Polygon') g.coordinates.forEach(ring);
+    if (g.type === 'MultiPolygon') g.coordinates.forEach(p => p.forEach(ring));
+  }
+  return geo;
+}
+
+// CSS-Farben in echte Farbwerte umrechnen, damit die Karte sie zeichnen kann
+const farbe = name => { const i = document.createElement('i'); i.style.color = `var(${name})`; document.body.appendChild(i); const c = getComputedStyle(i).color; i.remove(); return c; };
+
+// Geländekarte (Kartenbilder von Esri, ohne Ortsnamen): Funktioniert nur, wenn die Seite Bilder von
+// anderen Servern laden darf – also auf unserer eigenen Webadresse, nicht in der Claude-Testansicht.
+// Wir testen das mit einem einzelnen Kartenbild und entscheiden dann, welche Karte wir zeigen.
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+const kachelnMoeglich = new Promise(ok => {
+  const bild = new Image(), zeit = setTimeout(() => ok(false), 4000);
+  bild.onload = () => { clearTimeout(zeit); ok(true); };
+  bild.onerror = () => { clearTimeout(zeit); ok(false); };
+  bild.src = ESRI + 'World_Physical_Map/MapServer/tile/2/1/2';
+});
+
+Promise.all([ladeWelt(), kachelnMoeglich]).then(([welt, kacheln]) => {
+  const geo = welt && welt.laender;
+  if (kacheln) {
+    const gelaende = L.tileLayer(ESRI + 'World_Physical_Map/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 8, attribution: 'Karte © Esri, US National Park Service' });
+    const satellit = L.tileLayer(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 17, attribution: 'Bilder © Esri, Maxar, Earthstar Geographics' });
+    gelaende.addTo(map);
+    L.control.layers({ 'Gelände': gelaende, 'Satellit': satellit }, null, { position: 'topright' }).addTo(map);
+    L.control.attribution({ prefix: false, position: 'topright' }).addTo(map);
+  }
+  if (geo) {
+    raeumeAuf(geo);
+    const ohneKlick = { interactive: false };
+    // Reihenfolge = Zeichenreihenfolge: Länder, Bundesstaaten, Seen, Flüsse.
+    // Mit Geländekarte zeichnen wir nur noch die Grenzen darüber – Wasser und Flüsse sind dann schon im Bild.
+    const landFarben = ['--land', '--land2', '--land3', '--land4', '--land5'].map(farbe);
+    L.geoJSON(geo, { ...ohneKlick, style: f => kacheln
+      ? { color: '#ffffff', weight: 1, opacity: 0.55, fill: false }
+      : { color: farbe('--grenze'), weight: 1, fillColor: landFarben[(f.properties || {}).farbe || 0], fillOpacity: 1 } }).addTo(map);
+    if (welt.regionen) L.geoJSON(welt.regionen, { ...ohneKlick, style: { color: kacheln ? '#ffffff' : farbe('--grenze'), opacity: kacheln ? 0.4 : 1, weight: 0.6, dashArray: '3 4', fill: false } }).addTo(map);
+    if (welt.seen && !kacheln) L.geoJSON(welt.seen, { ...ohneKlick, style: { color: farbe('--fluss'), weight: 0.6, fillColor: farbe('--see'), fillOpacity: 1 } }).addTo(map);
+    if (welt.fluesse && !kacheln) {
+      // Flüsse: weit herausgezoomt dünn (sonst wirkt die Karte unruhig), beim Reinzoomen kräftiger
+      const fluesse = L.geoJSON(welt.fluesse, { ...ohneKlick, style: { color: farbe('--fluss'), weight: 0.6, opacity: 0.9, fill: false } }).addTo(map);
+      const flussBreite = () => { const z = map.getZoom(); fluesse.setStyle({ weight: z < 2.5 ? 0.5 : z < 4 ? 1 : 1.6 }); };
+      map.on('zoomend', flussBreite); flussBreite();
+    }
+    // Gradnetz alle 10° – erscheint erst beim Reinzoomen und hilft in großen Ländern bei der Orientierung
+    const netz = L.layerGroup();
+    for (let lat = -60; lat <= 80; lat += 10) L.polyline([[lat, -180], [lat, 195]], { ...ohneKlick, color: farbe('--netz'), weight: 0.5 }).addTo(netz);
+    for (let lng = -180; lng <= 190; lng += 10) L.polyline([[-70, lng], [85, lng]], { ...ohneKlick, color: farbe('--netz'), weight: 0.5 }).addTo(netz);
+    const netzZeigen = () => map.getZoom() >= 3 ? netz.addTo(map) : netz.remove();
+    map.on('zoomend', netzZeigen); netzZeigen();
+  } else {
+    // Notlösung: nur ein Gradnetz, damit das Spiel trotzdem läuft
+    for (let lat = -60; lat <= 60; lat += 30) L.polyline([[lat, -180], [lat, 180]], { color: '#fff', weight: 1, opacity: .4, interactive: false }).addTo(map);
+    for (let lng = -180; lng <= 180; lng += 30) L.polyline([[-85, lng], [85, lng]], { color: '#fff', weight: 1, opacity: .4, interactive: false }).addTo(map);
+  }
+  $('#ladehinweis').remove();
+  $('#los').disabled = false; $('#los').textContent = geo ? 'Spiel starten' : 'Starten (ohne Länderumrisse)';
+});
+
+// Pin-Symbole aus CSS (siehe .pin und .ziel oben)
+const pinIcon = L.divIcon({ className: '', html: '<div class="pin"></div>', iconSize: [26, 26], iconAnchor: [13, 31] });
+const zielIcon = L.divIcon({ className: '', html: '<div class="ziel"></div>', iconSize: [30, 30], iconAnchor: [15, 15] });
+
+// ===== 5. Rekord im Browser speichern (später kommt das in die Datenbank) =====
+const REKORD = 'geoguesser-rekord-1000';   // neuer Name, weil sich die Punkteskala geändert hat
+const leseRekord = () => { try { return JSON.parse(localStorage.getItem(REKORD)) || null; } catch (e) { return null; } };
+const zeigeRekord = () => { const r = leseRekord(); $('#rekord').textContent = r ? zahl(r.schnitt) + ' Pkt/Runde' : 'noch keiner'; };
+zeigeRekord();
+
+// ===== 6. Einstellungen auf dem Startbildschirm =====
+document.querySelectorAll('.chips').forEach(gruppe => gruppe.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  gruppe.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  const feld = gruppe.dataset.feld;
+  zustand[feld] = feld === 'kat' ? b.dataset.wert : Number(b.dataset.wert);
+}));
+
+// ===== 7. Spielablauf =====
+function mischen(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function starteSpiel() {
+  const pool = ORTE.filter(o => zustand.kat === 'alle' || o.kategorie === zustand.kat);
+  zustand.liste = mischen([...pool]).slice(0, zustand.runden);
+  zustand.runden = zustand.liste.length;
+  Object.assign(zustand, { nr: 0, punkte: 0, ergebnisse: [] });
+  $('#start').classList.remove('an'); $('#ende').classList.remove('an');
+  $('#hud').classList.add('an'); $('#blatt').classList.add('an');
+  naechsteRunde();
+}
+
+function naechsteRunde() {
+  zustand.nr++; zustand.tipp = null; zustand.phase = 'raten';
+  spielLayer.clearLayers(); startAnsicht();
+  const ort = zustand.liste[zustand.nr - 1];
+  $('#rundeAnzeige').textContent = `Runde ${zustand.nr}/${zustand.runden}`;
+  $('#punkteAnzeige').textContent = zahl(zustand.punkte) + ' Pkt';
+  $('#art').textContent = ort.kategorie === 'Hauptstadt' ? 'Wo liegt diese Hauptstadt?' : 'Wo steht dieses Wahrzeichen?';
+  $('#ortname').textContent = ort.name;
+  $('#hinweis').textContent = 'Tippe auf die Karte, um deinen Pin zu setzen. Zoomen mit zwei Fingern.';
+  $('#hinweis').hidden = false; $('#ergebnis').hidden = true;
+  $('#aktion').disabled = true; $('#aktion').textContent = 'Erst Pin setzen';
+  // Countdown: wir merken uns den Endzeitpunkt und vergleichen regelmäßig mit der Uhr
+  zustand.ende = Date.now() + zustand.zeit * 1000;
+  clearInterval(zustand.uhr); zustand.uhr = setInterval(tick, 200); tick();
+}
+
+function tick() {
+  const rest = Math.max(0, zustand.ende - Date.now());
+  $('#balkenFill').style.width = (rest / (zustand.zeit * 1000) * 100) + '%';
+  $('#sek').textContent = Math.ceil(rest / 1000);
+  $('#balken').classList.toggle('knapp', rest < 10000);
+  if (rest <= 0) werteAus();
+}
+
+// Auf die Karte tippen = Pin setzen oder verschieben
+map.on('click', e => {
+  if (zustand.phase !== 'raten') return;
+  zustand.tipp = e.latlng.wrap();
+  spielLayer.clearLayers();
+  L.marker(zustand.tipp, { icon: pinIcon, interactive: false }).addTo(spielLayer);
+  $('#aktion').disabled = false; $('#aktion').textContent = 'Tipp abgeben';
+});
+
+function werteAus() {
+  if (zustand.phase !== 'raten') return;
+  clearInterval(zustand.uhr); zustand.phase = 'aufloesung';
+  const ort = zustand.liste[zustand.nr - 1], ziel = L.latLng(ort.lat, ort.lng);
+  const km = zustand.tipp ? entfernungKm(zustand.tipp, ziel) : null;
+  const p = km === null ? 0 : punkteFuer(km);
+  zustand.punkte += p;
+  zustand.ergebnisse.push({ ort, km, p });
+
+  // Karte: Ziel, eigener Pin und Verbindungslinie
+  L.marker(ziel, { icon: zielIcon, interactive: false, zIndexOffset: 1000 }).addTo(spielLayer);
+  // Ausschnitt so wählen, dass Pin und Ziel im freien Bereich liegen – zwischen der Anzeige oben
+  // und dem Blatt unten. Das Blatt hat erst jetzt seine endgültige Höhe, daher messen wir danach.
+  if (zustand.tipp) L.polyline([zustand.tipp, ziel], { color: '#ffffff', weight: 3, opacity: .9, dashArray: '6 8', interactive: false }).addTo(spielLayer);
+
+  // Blatt unten: Ergebnis anzeigen
+  $('#art').textContent = ort.kategorie + ' · ' + ort.land;
+  $('#hinweis').hidden = true; $('#ergebnis').hidden = false;
+  $('#entfernung').textContent = km === null ? 'kein Tipp' : kmText(km);
+  zaehleHoch($('#rundenpunkte'), p);
+  $('#punkteAnzeige').textContent = zahl(zustand.punkte) + ' Pkt';
+  $('#aktion').disabled = false;
+  $('#aktion').textContent = zustand.nr < zustand.runden ? 'Nächste Runde' : 'Zum Endergebnis';
+  zeigeAufloesung(ziel);
+}
+
+function zeigeAufloesung(ziel) {
+  const oben = $('#hud').offsetHeight + 30, unten = $('#blatt').offsetHeight + 30;
+  const punkte = zustand.tipp ? [zustand.tipp, ziel] : [ziel];
+  map.fitBounds(L.latLngBounds(punkte), { paddingTopLeft: [40, oben], paddingBottomRight: [40, unten], maxZoom: zustand.tipp ? 6 : 4, animate: false });
+}
+
+// Kleine Animation: Punkte zählen von 0 hoch
+function zaehleHoch(el, ziel) {
+  const t0 = performance.now(), dauer = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700;
+  const schritt = t => { const f = dauer ? Math.min(1, (t - t0) / dauer) : 1; el.textContent = '+' + zahl(Math.round(ziel * f)); if (f < 1) requestAnimationFrame(schritt); };
+  requestAnimationFrame(schritt);
+}
+
+function zeigeEnde() {
+  zustand.phase = 'ende';
+  $('#hud').classList.remove('an'); $('#blatt').classList.remove('an');
+  const max = zustand.runden * MAX_PUNKTE, schnitt = Math.round(zustand.punkte / zustand.runden);
+  $('#gesamt').textContent = zahl(zustand.punkte);
+  const alt = leseRekord(), neu = !alt || schnitt > alt.schnitt;
+  if (neu) { try { localStorage.setItem(REKORD, JSON.stringify({ schnitt, punkte: zustand.punkte, runden: zustand.runden })); } catch (e) {} }
+  $('#gesamtText').innerHTML = `von ${zahl(max)} möglichen Punkten · ${zahl(schnitt)} pro Runde` + (neu ? ' <span class="neu">Neuer Rekord</span>' : '');
+  $('#liste').innerHTML = zustand.ergebnisse.map((r, i) =>
+    `<li><span>${i + 1}</span><span>${esc(r.ort.name)}</span><span class="km">${r.km === null ? '–' : esc(kmText(r.km))}</span><span class="p">${zahl(r.p)}</span></li>`).join('');
+  zeigeRekord();
+  $('#ende').classList.add('an');
+}
+
+$('#aktion').addEventListener('click', () => {
+  if (zustand.phase === 'raten') werteAus();
+  else if (zustand.phase === 'aufloesung') zustand.nr < zustand.runden ? naechsteRunde() : zeigeEnde();
+});
+$('#los').addEventListener('click', starteSpiel);
+$('#nochmal').addEventListener('click', starteSpiel);
+$('#zumStart').addEventListener('click', () => { $('#ende').classList.remove('an'); spielLayer.clearLayers(); startAnsicht(); $('#start').classList.add('an'); });
+addEventListener('resize', () => map.invalidateSize());
+}
+</script>
+</body>
+</html>
