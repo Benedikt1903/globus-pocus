@@ -30,11 +30,85 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 <body>
 
 <style>
+/* Intro: Weltkarte zeichnet sich, zwei Pins, gestrichelte Linie, daraus der Schriftzug.
+   Grundzustand = Endbild. Die Animationen starten jeweils vom Anfangsbild (fill-mode both) –
+   bei "Bewegung reduzieren" laufen keine Animationen und man sieht direkt das Endbild. */
+.intro{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 45%,#16344a,#06141f 75%);transition:opacity .4s;cursor:pointer;overflow:hidden}
+.intro.weg{opacity:0;pointer-events:none}
+.intro-buehne{position:relative;width:min(94vw,860px)}
+.intro-karte{display:block;width:100%;height:auto;overflow:visible;opacity:.35;animation:introDimmen .5s 2.35s both}
+.intro-land{fill:#f4e9d0;stroke:#f4e9d0;stroke-width:.6;stroke-linejoin:round;stroke-dasharray:var(--l,2000);stroke-dashoffset:0;fill-opacity:1;
+  animation:introZeichnen 1.1s ease-in-out both,introFuellen .6s .7s both}
+.intro-linie{fill:none;stroke:#fff;stroke-width:1.2;stroke-dasharray:3 3.5;stroke-linecap:round;opacity:0;animation:introLinieWeg .35s 2.35s both}
+.intro-maske{transform-box:fill-box;transform-origin:left center;animation:introZiehen .6s 1.75s ease-out both}
+.intro-pin{animation:introFallen .35s 1.1s cubic-bezier(.3,1.6,.6,1) both}
+.intro-pin.p2{animation-delay:1.4s}
+.intro-titel{position:absolute;left:50%;top:17%;transform:translate(-50%,-50%);white-space:nowrap;
+  font:800 clamp(40px,11vw,76px)/1 Rubik,system-ui,sans-serif;letter-spacing:-.01em;color:#fff;text-shadow:0 4px 24px rgb(0 0 0/.45);
+  animation:introAuftauchen .55s 2.3s cubic-bezier(.2,1.4,.5,1) both}
+.intro-titel span{color:var(--koralle)}
+.intro-titel i{position:absolute;width:16px;height:16px;opacity:0;background:var(--gold);
+  clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:introFunkeln .7s both}
+.intro-titel i:nth-child(2){left:-22px;top:-10px;animation-delay:2.65s}
+.intro-titel i:nth-child(3){right:-26px;top:-16px;width:22px;height:22px;animation-delay:2.8s}
+.intro-titel i:nth-child(4){right:18%;bottom:-18px;width:12px;height:12px;animation-delay:2.95s}
+.intro-titel i:nth-child(5){left:30%;top:-24px;width:10px;height:10px;animation-delay:3.05s}
+.intro-tipp{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);text-align:center;color:rgb(255 255 255/.55);font:500 13px Rubik,system-ui,sans-serif;animation:introEinblenden .5s .6s both}
+@keyframes introZeichnen{from{stroke-dashoffset:var(--l,2000)}}
+@keyframes introFuellen{from{fill-opacity:0}}
+@keyframes introFallen{from{transform:translateY(-14px);opacity:0}}
+@keyframes introZiehen{from{transform:scaleX(0)}}
+@keyframes introLinieWeg{from{opacity:1}}
+@keyframes introDimmen{from{opacity:1}}
+@keyframes introAuftauchen{from{opacity:0;transform:translate(-50%,-50%) scale(.15,.04)}}
+@keyframes introFunkeln{0%{opacity:0;transform:scale(0) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}100%{opacity:0;transform:scale(.4) rotate(90deg)}}
+@keyframes introEinblenden{from{opacity:0}}
+</style>
+<div class="intro" id="intro" hidden aria-hidden="true">
+  <div class="intro-buehne">
+    <svg class="intro-karte" viewBox="-170 -84 360 142">
+      <defs>
+        <radialGradient id="introRot" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ff9a8f"/><stop offset=".45" stop-color="#f0473b"/><stop offset="1" stop-color="#a8231a"/></radialGradient>
+        <radialGradient id="introGruen" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#8ef0a8"/><stop offset=".45" stop-color="#22b357"/><stop offset="1" stop-color="#11692f"/></radialGradient>
+        <mask id="introMaske"><rect class="intro-maske" x="-80" y="-96" width="204" height="64" fill="#fff"/></mask>
+      </defs>
+      <path class="intro-land" id="introLand" d="M-68 54l2 0-2 2-2-1-2-1-3-1 3 1 2-1 2 0zM173 41l0 2-2 1 0 2-2 1-2-1 1-2 2 0 2-2 1-2zM175 36l1 2 2 0-1 2-2 2 0-2 0-2-1-2-1-2 2 2zM50 14l0 2-1 2 0 2-1 2 0 2-2 1-2 0-1-2 0-2 1-2 0-2 2-1 2-1 1-2zM144 14l1 2 1 2 2 2 2 2 2 2 1 2 1 2-1 2 0 2-2 2-1 2-1 2-2 0-2 1-2 0-2-1-1-2-2 0 0-2-2 0-2-1-2-1-2 0-2 0-2 0-2 1-2 1-2 0-2 1-2-1 0-2-1-2-1-2-1-2 0-2 1-2 2-1 2-1 2 0 2-1 0-2 2 0 1-2 2-1 2 1 1-2 2-1 2 0 2 0 0 2 0 2 2 0 2 2 1-2 1-2 0-2 2 1zM109 7l2 0 2 0 3 1-3 0-2 0-2 0-3-1 2-1zM134 1l0 2 2-1 2 0 2 0 3 1 2 1 3 2 0 2 1 2 2 0-2 0-2-1-2-1-2 0-2 1-2-1-1-2-2-1-2-1-2-1 2-1-2 0 0-2 2 1zM125-1l-2 1-2 0 2 1-1 2 1 2-2 0 0-2-1 3 0-2-1-2 1-2 2-1 2 0zM106 6l-2-1-2-1-1-2-2-2 0-2-2-1-2-2 2 0 2 1 2 2 2 1 0 2 2 1 1 2 0 2zM118-2l-1 2 0 2-1 2-2-1-2 0-2 0 0-2-1-2 2-1 2-1 1-2 2-1 2 0 1 2-2 1zM-80-23l2 0 1 2 2 0-3 1-1-2-2 0-2-1-2 1 2-1 2 0zM141-37l-1 2-3 0-1 2-1-2-2 1-2 0 0 3-1-2 2-2 3-1 2-1 2-1 1-3 2 1-1 2zM-56-51l1 2 2 0 0 2-2 0-2-1-2 0 2-3 2-1zM144-51l1 2-2 0 1 2-2 1 0-2 0-2 0-2 1-2 0 2zM-3-59l1 2 1 2 1 2 2 0-1 2-2 0-2 0-2 1 2-1-2-1 2-1-1-2-2 0 0-2 1-2 2 0zM-15-66l0 2-3 0-2 0-3 0-1-2 2 0 3 0 3-1zM180-69l2 1 3 1 3 0 2 1-3 1-2 0-2-1-2 0-2 1-2 0 2 2-2 0-2 1-3 1-2 1-4 0-2 0-2 2 1 2-3 2-2 2-2 0-1-3 1-2 2-1 2-1 2-1 2-1 0-2-4 2-3 0-3 1-3 1-2 0-4 0-3 0-3 2-4 2 2 0 2 1 2 1 0 2-1 3-2 2-2 2-2 1-2 0-2 1-1 2-2 1 2 2 0 2-2 1 0-2-1-2-1-2-2 0-2 1 1-2-2 1-2 1 1 2 2-1 2 1-2 0-2 2 2 2 1 2 0 2-2 2-1 2-2 1-2 1-2 1-2 1-2-1-2 1-1 2 1 2 2 2 0 2-1 2-2 1-2 0-1-2-2-1-2 2 0 2 1 2 2 0 1 2 0 2 1 2-3-2 0-2-1-2-2-1 1-2-1-2 0-2 0-2-3 0-1-2 0-2-2-1-1-2-2 1-2 1-2 2-2 1-1 2-2 0 0 2 0 2 0 2-2 1-2-1-1-2 0-2-1-2-1-2 0-2-2-1-2-1-1-2-2-1-3 0-2 0-2-1-2 0-2 0-2-1-2-2-2-1 0 2 1 2 2 0 0 2 2 0 2-2 1 2 2 0 1 2-2 2-1 2-2 0-2 1-2 2-2 1-2 0-2 1-2 0 0-2 0-2-2-2-2-2 0-2-2-1 0-2-2-2 0-2-1 2-2-2 1 2 1 2 2 2 1 2 0 2 1 2 1 2 2 2 2 1 0 2 2 1 2-1 2 0 2-1 0 2-1 2-1 3-2 2-3 2-2 2-2 2-1 2 0 2 1 2 0 2 1 2 0 2-2 2-2 1-2 2 0 2 0 2-2 1 0 2-1 2-2 2-2 2-2 1-2 0-2 0-2 1-2-1 0-2-1-2-1-2-1-2-1-2 0-2-1-2-1-2 0-2 0-2 1-2 0-2 0-2-1-2-1-2-2-2 0-2 1-2-1-2-2 0-2-1-2-1-2 0-2 1-2 0-2 0-2 0-2 0-2-1-2-2-1-2-2-1-1-2-1-2 2-1 0-2 0-2-1-2 1-2 1-2 2-2 2-1 1-2 1-2 2-1 1-2 2 1 2 0 2-1 3-1 2 0 2 0 3 0 1 2 0 2 2 0 2 1 2 1 2 1 1-2 2-1 2 1 2 0 2 1 2 0 2 0 2 0 1-2 1-2 0-2-2 1-2-1-2 1-2-1-2-1 1-2 2 0 2-1 3-1 3 1 3 0 2-1-2-1-2-2 0-2-2 0 0 2-2 1-2-1 2-1-2 0-2 0-1 2-1 2-2 2-2-1-1 2 0 2-2-1-1-2 0-2-2 0-2-2-2-1-2 0 2 1 1 2 2 1 0 2-2-1-2-1-2-1-1-2-2 0-3 1-2 0-1 2-2 1 0 2-2 1-2 0-2 1-2-1-2-2 1-2 0-2 2-1 2 0 3 1 1-3-2-2-2-1 2 0 2 0 2-1 2-1 2-2 2 0 2-1-1-2 2-1 0 2 2 1 2 0 2-1 2 0 2 1 1-2 2-2 2-1 2 0 2-1-3 0-2 0-2 0 0-2 0-2 3-1-3-1-1 2-3 1-1 2 2 1-2 1-1 2-2 2-2-2-1-2-3 1-2-1-1-3 4-1 2-1 1-2 3-2 4-2 2 0 2 0 2-1 3 0 3 1 3 1 3 0 3 1 0 2-2 0-4-1 1 3 2 0 3-1 2-1 2 0 0-2 2 0 2 1 2-1 4-1 3 1 2-1 2 0 3-1 5 2-2-1 0-2 2-1 4-1-1 2 1 2-2 3 2-1 2-1-1-2 1-2 3 0 2 0 1-2 4 0 2 0 3-2 3 0 3 0 3 0 2 0 3-2 2 1 2 0 3 0 2 1-3 2 2 0 2 1 2-1 3 0 4 1 2-1 2 0 2 1 1 2 2-1 2 1 2-1 2 0 2 1 0-2 10 1 3 1 4 0 2 0 2 2 3-1 2 1 2-1 2 1 4-1 2 0 3 1zM-91-69l2 0 2 2 1-2 2-1 3 1 0 2-2 1-2 0-2 1-3 1-2 1-2 2-1 2 2 0 1 2 3 0 2 1 2 1 2 0 1 2 2 2 1-2-1-2 2 0 1-2-2-2 2-1-1-2 2 0 2 0 2 0 2 1 1 2 3 0 2 0 3 2 1 2 2 0 2 1 0 2-3 1-3 1-2 0-2 0-3 1-2 2 2-1 2-1 2 0 0 2 2 1 2-1 0 2-2 0-2 1-2-1-2 1-2 1 0 2-2 0-2 2-1 2 0-2 0 2 0 2-2 1-2 1-1 2 0 2 1 2 0 2-2-1-1-2-1-2-2 0-2 0-2 0-2 0-2 0-2 1-1 2-1 2 0 2 1 2 1 2 2 1 2-1 2-2 2 0 1 2-1 2 2 1 2 0 1 2 0 2 0 2 2 1 2-1 2 1 2-2 2 0 2-1-1 2 2-1 2 0 2 0 2 1 2-1 1 2 2 1 1 2 2 0 2 0 2 1 1 3 0 2 2 0 2 1 2 1 2 0 2 1 2 1 2 1 2 0 0 2 0 2-2 2-1 2-1 3 0 2-1 2-1 2-2 1-2 0-3 2-1 2 0 2-2 2-2 2-2 2-2-1 0 2-1 2-3 1-1 2-2 0 1 2-2 0 0 2-2 0 0 2 0 2-2 1 0 2-2 1-2 1-2-2 0-2 0-2 0-2 1-2 1-2-1-2 0-2 1-2 1-2 1-2 0-2 0-2 0-2 1-2 0-3 0-3-3-2-2-1-2-3-1-2-1-2-2-1 0-2 1-2-1-2 1-2 2-2 1-2 0-2-2-2-1 2-2-1-2 0-1-2-2-2-2-1-2-1-2-2-2 0-2 0-2-1-2 0-2-1-2-1 0-2-1-2-2-2-2-2-2-1-1-2-1-2-1 2 2 1 1 2 1 2 2 2-2-1-1-2-2-1 0-2-2-1-1-2-1-2-2 0-2-2-1-2-1-2 0-2 0-2 0-2 0-2 2 1-1-2-2-1-2-1-2-2-2-1-1-2-2-1-3-1-3-2-3 0-3 0-2-1-2 1-2 1 1-2-2 1-1 2-2 1-2 1-2 0-2 1-3 1 2-1 2-1 2-1 2-2-2 0-2 0-2-1-2 0-1-2 2-1 2-1-2-1-2 0-2-1 4-1 2 1-2-1-3-1 3-1 2-1 3-1 2 0 2 0 3 0 2 0 2 1 2 0 2 0 2 0 3 1 2 0 3-1 3 0 2 0 2 0 3 0 3 0 3 1 2 0 2 1 3 0 2 1 1-2 2 0 2 1 3 0 3 0 2 0 2-1-2-1 1-2 2 1 2 2zM-114-73l2 0 2 0 2 1 3-1 1 2 3 1-2 0-3 1-3 0-3 0-2 0-2 0 2-1 2 0-2-1-2 0-2 0 2 0-2 0 0-2 3 0zM-87-73l2 0 3-1 1 2 2 0 3 0 2 0 2 0 3 1 2 2-2 0 3 1 3 1-1 2-3-1 2 2-4 0 2 1-2 1-2-1-2-1-2-1-3 1 2-1 2 0 1-2-2-2-2 0-2-1-2 0-4 0-2 0-2 0-1-2 2-2 2 0zM-120-71l-3 0-3-1 2-2 2 0 2 0 2 0 2 1-3 0-1 2zM-108-76l2 0-4 1-2 1-2 0 2-1-4 0-2 0 2-1 3 0 2 0 2 1-1-2 2 1zM58-71l-4 0-2 0 0-2 2-1 2-1 2-1 3 0 4 0 3-1-3 1-3 1-4 1-3 2 3 1zM-95-77l3 0 2 1 2 0 2 1 3-1 2 0-1 2-4 0-2 0-2-1-2 0-2-1-2 0zM18-80l4 1-3 0-2 2-3 0-3-2 2-1 2 0 2 0zM100-79l-2 0-3 0-2 0-2-1 3-1 2 0 2 0 2 1zM-87-80l-2 2-2 0-2 0-2-1-2-1 2-1 3 0 3 0 2 1zM-68-83l2 0 2 0 2 0-2 1-3 0 2 0-3 1-3 1-2 0-4 1 2 0-3 1-2 1 2 0-3 1-2 0-3 0-2 0-2-1 2 0 3-1-3 0 3-1-2-1 3 0 2 0-2-1-4 0-2 0-2-1 2 0 3 0 2-1 2 1 2-1 2 0 3 0 3 0 2 0 3 0zM-27-84l6 1-2 1-4 0-5 0 4 0 3 0 2 0 2 0 5 0 3 0-3 1-4 1 2 0-2 1 2 2-2 0-2 0 2 1 1 2-3 0 2 0-2 1-2 0 2 0-2 0 2 2-2 1-2-1 2 1 2 0-3 1-3 1-3 0-2 0-3 2-2 0-2 1-1 2-2 0 0 2-2 1-3-1-2-1-2-2-2-2 1-2 2-1-2 0-2-1 2-1 2 0-2 0-2 0 0-2-2-2-2 0-2-1-2 0-3 0-3 0-2-1 2 0 2 0-4-1-2 0 4-1 3 0-2-1 4-1 2 0 2-1 3 0 3 0 4 0 2 0 3 0-2 0 4-1 3 0 5-1 8 0z"/>
+      <path class="intro-linie" d="M-74 -40.7 Q21 -80 116.4 -39.9" mask="url(#introMaske)"/>
+      <g transform="translate(-74 -40.7)"><g class="intro-pin p1"><g transform="scale(.42) translate(-15 -40)"><path d="M15 40 C15 40 3 25 3 15 A12 12 0 0 1 27 15 C27 25 15 40 15 40 Z" fill="url(#introRot)" stroke="rgb(0 0 0 / .45)"/><circle cx="15" cy="15" r="4.6" fill="#fff"/></g></g></g>
+      <g transform="translate(116.4 -39.9)"><g class="intro-pin p2"><g transform="scale(.42) translate(-15 -40)"><path d="M15 40 C15 40 3 25 3 15 A12 12 0 0 1 27 15 C27 25 15 40 15 40 Z" fill="url(#introGruen)" stroke="rgb(0 0 0 / .45)"/><circle cx="15" cy="15" r="4.6" fill="#fff"/></g></g></g>
+    </svg>
+    <div class="intro-titel">Globus <span>Pocus</span><i></i><i></i><i></i><i></i></div>
+  </div>
+  <div class="intro-tipp">Tippen zum Überspringen</div>
+</div>
+<script>
+// Intro: einmal pro Tag beim ersten Öffnen (mit ?intro in der Adresse jederzeit).
+// Ein Tipp überspringt es. Die Karte lädt währenddessen im Hintergrund.
+(() => {
+  const el = document.getElementById('intro'), heute = new Date().toISOString().slice(0, 10);
+  let gesehen = null;
+  try { gesehen = localStorage.getItem('globuspocus-intro'); } catch (e) {}
+  if (gesehen === heute && !/[?&]intro/.test(location.search)) { el.remove(); return; }
+  try { localStorage.setItem('globuspocus-intro', heute); } catch (e) {}
+  const land = document.getElementById('introLand');
+  try { land.style.setProperty('--l', Math.ceil(land.getTotalLength())); } catch (e) {}
+  el.hidden = false;
+  const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const weg = () => { if (!el.isConnected || el.classList.contains('weg')) return; el.classList.add('weg'); setTimeout(() => el.remove(), 450); };
+  el.addEventListener('click', weg);
+  setTimeout(weg, ruhig ? 1300 : 3600);
+})();
+</script>
+
+<style>
 /* Die Karte liegt im Hintergrund und füllt alles */
 #map{position:fixed;inset:0;background:var(--ocean);z-index:0}
 .leaflet-container{background:var(--ocean);font:inherit;cursor:crosshair}
 .leaflet-top{top:calc(env(safe-area-inset-top) + 56px)}
 .leaflet-control-attribution{font-size:10px}
+.relief{mix-blend-mode:multiply;opacity:.85}
+.leaflet-marker-draggable{cursor:grab}
 .ladehinweis{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-weight:500;z-index:1}
 </style>
 <div id="map" aria-label="Weltkarte – tippe, um deinen Pin zu setzen"></div>
@@ -63,12 +137,22 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .balken i{display:block;height:100%;width:100%;background:var(--gold);border-radius:5px;transition:width .2s linear}
 .balken.knapp i{background:var(--koralle)}
 .sek{font-variant-numeric:tabular-nums;width:2.6em;text-align:right;font-weight:700}
+.hudknopf{flex:none;width:38px;height:38px;margin-left:-6px;border:0;border-radius:19px;background:color-mix(in srgb,var(--ink) 8%,transparent);font-size:17px;line-height:1}
+/* Globus-Knopf links unter der Anzeige: ein Tipp zeigt wieder die ganze Welt */
+.weltknopf{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 68px);z-index:500;display:none;
+  width:46px;height:46px;border:0;border-radius:23px;background:var(--panel);color:var(--ink);box-shadow:var(--schatten);place-items:center}
+.hud.an ~ .weltknopf{display:grid}
 </style>
 <header class="hud" id="hud">
+  <button class="hudknopf" id="abbrechen" type="button" aria-label="Spiel abbrechen">✕</button>
   <b id="rundeAnzeige">Runde 1/10</b>
   <div class="zeit"><div class="balken" id="balken"><i id="balkenFill"></i></div><span class="sek" id="sek">45</span></div>
   <b id="punkteAnzeige">0 Pkt</b>
 </header>
+<button class="weltknopf" id="weltknopf" type="button" aria-label="Zurück zur Weltkarte" title="Ganze Welt zeigen">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+    <circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c3 3 3 16 0 19M12 2.5c-3 3-3 16 0 19"/></svg>
+</button>
 
 <style>
 /* Unteres Blatt: Aufgabe, Auflösung und Knopf */
@@ -78,7 +162,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @keyframes hoch{from{transform:translateY(30px);opacity:.4}}
 .innen{max-width:560px;margin:0 auto}
 .art{font-size:13px;font-weight:500;color:var(--muted)}
-.ortname{font-size:clamp(26px,7vw,36px);line-height:1.05;font-weight:800;margin:2px 0 4px;text-wrap:balance}
+.ortname{font-size:clamp(24px,6.5vw,36px);line-height:1.05;font-weight:800;margin:2px 0 4px;text-wrap:balance;overflow-wrap:anywhere}
 .hinweis{color:var(--muted);font-size:15px;margin:0 0 12px}
 .ergebnis{display:flex;gap:10px;margin:8px 0 14px}
 .ergebnis[hidden]{display:none}
@@ -90,19 +174,35 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .knopf.zweit{background:transparent;border:2px solid var(--linie);color:var(--ink);margin-top:10px}
 </style>
 <style>
-/* Bild zum Ort im unteren Blatt; Antippen vergrößert es */
-.ortbild{margin:0 0 10px;border-radius:14px;overflow:hidden;position:relative;background:var(--linie)}
+/* Bild zum Ort: kleines Vorschaubild neben dem Namen, damit die Karte Platz hat.
+   Antippen öffnet die Großansicht über dem ganzen Bildschirm. */
+.kopf{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.texte{flex:1;min-width:0}
+.ortbild{flex:none;position:relative;width:clamp(88px,26vw,150px);aspect-ratio:4/3;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--linie);cursor:zoom-in}
 .ortbild[hidden]{display:none}
-.ortbild img{display:block;width:100%;height:min(24vh,190px);object-fit:cover;cursor:zoom-in;transition:height .2s}
-.ortbild.gross img{height:min(62vh,520px);object-fit:contain;background:#000;cursor:zoom-out}
-.ortbild figcaption{position:absolute;left:0;right:0;bottom:0;padding:3px 8px;font-size:11px;color:#fff;background:linear-gradient(transparent,rgb(0 0 0/.6));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ortbild figcaption a{color:#fff}
+.ortbild img{display:block;width:100%;height:100%;object-fit:cover}
+.lupe{position:absolute;right:4px;bottom:4px;width:22px;height:22px;border-radius:6px;background:rgb(0 0 0/.55);color:#fff;display:grid;place-items:center}
+.quelle{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quelle a{color:inherit}
+.grossbild{position:fixed;inset:0;z-index:950;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgb(3 12 20/.93);
+  padding:calc(env(safe-area-inset-top) + 64px) 12px calc(env(safe-area-inset-bottom) + 20px);cursor:zoom-out}
+.grossbild[hidden]{display:none}
+.grossbild img{max-width:100%;max-height:78vh;object-fit:contain;border-radius:10px}
+.grossbild p{color:#dfe7ee;font-size:12px;margin:10px 0 0;text-align:center}
+.grossbild p a{color:#fff}
+.grossbild .zu{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:12px;width:44px;height:44px;border:0;border-radius:22px;background:rgb(255 255 255/.16);color:#fff;font-size:18px}
 </style>
 <section class="blatt" id="blatt" aria-live="polite">
   <div class="innen">
-    <figure class="ortbild" id="ortbild" hidden><img id="ortbildImg" alt="Bild des gesuchten Ortes"><figcaption id="ortbildQuelle"></figcaption></figure>
-    <div class="art" id="art">Hauptstadt</div>
-    <div class="ortname" id="ortname">–</div>
+    <div class="kopf">
+      <button class="ortbild" id="ortbild" type="button" hidden aria-label="Bild vergrößern"><img id="ortbildImg" alt="Bild des gesuchten Ortes">
+        <span class="lupe" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="#fff" stroke-width="1.6"><path d="M8 1h4v4M5 12H1V8M12 1 7.5 5.5M1 12l4.5-4.5"/></svg></span></button>
+      <div class="texte">
+        <div class="art" id="art">Hauptstadt</div>
+        <div class="ortname" id="ortname">–</div>
+        <div class="quelle" id="ortbildQuelle"></div>
+      </div>
+    </div>
     <p class="hinweis" id="hinweis">Tippe auf die Karte, um deinen Pin zu setzen.</p>
     <div class="ergebnis" id="ergebnis" hidden>
       <div><small>Entfernung</small><strong id="entfernung">–</strong></div>
@@ -141,6 +241,20 @@ h2{font-size:32px;line-height:1.05;font-weight:800;margin:0}
 .liste .p{font-weight:700;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;min-width:3.6em}
 .neu{display:inline-block;background:var(--gold);color:#14212b;border-radius:10px;padding:2px 10px;font-weight:700;font-size:14px}
 </style>
+<div class="grossbild" id="grossbild" hidden role="dialog" aria-label="Bild in groß">
+  <button class="zu" type="button" aria-label="Schließen">✕</button>
+  <img id="grossbildImg" alt="Bild des gesuchten Ortes in groß"><p id="grossbildQuelle"></p>
+</div>
+
+<section class="ebene" id="abbruch" aria-label="Spiel abbrechen">
+  <div class="karte">
+    <h2>Spiel abbrechen?</h2>
+    <p class="unter">Die Uhr ist angehalten. Wenn du abbrichst, zählt dieses Spiel nicht.</p>
+    <button class="knopf" id="weiterspielen" type="button">Weiterspielen</button>
+    <button class="knopf zweit" id="abbrechenJa" type="button">Spiel abbrechen</button>
+  </div>
+</section>
+
 <section class="ebene an" id="start">
   <div class="karte">
     <h1>Globus <span>Pocus</span></h1>
@@ -769,7 +883,7 @@ const kmText = km => km < 1 ? 'unter 1 km' : zahl(Math.round(km)) + ' km';
 const map = L.map('map', {
   zoomControl: false, attributionControl: false,
   renderer: L.canvas({ padding: 0.5 }),   // zeichnet auch etwas außerhalb des Bildschirms vor – beim Verschieben bleibt nichts leer
-  zoomSnap: 0.25, maxZoom: 8, worldCopyJump: false,
+  zoomSnap: 0.25, maxZoom: 10, worldCopyJump: false,
   inertia: false   // kein Nachrutschen beim Wischen: die Karte bleibt genau dort, wo der Finger loslässt
 });
 // Weiche Grenze: Die Karte darf frei verschoben werden – auch so weit, dass Orte ganz im Süden
@@ -782,11 +896,11 @@ map.on('moveend', () => {
 });
 // Startansicht: die ganze Welt (ohne Antarktis) passt genau in den freien Bereich
 // zwischen der Anzeige oben und dem Blatt unten – egal wie hoch das Blatt mit Bild gerade ist.
-const startAnsicht = () => {
+const startAnsicht = (sanft) => {
   const sichtbar = id => { const el = document.getElementById(id); return el && el.classList.contains('an') ? el.offsetHeight : 0; };
   map.setMinZoom(0);
   map.fitBounds(L.latLngBounds([[-50, -168], [72, 180]]), {
-    paddingTopLeft: [6, sichtbar('hud') + 6], paddingBottomRight: [6, sichtbar('blatt') + 6], animate: false
+    paddingTopLeft: [6, sichtbar('hud') + 6], paddingBottomRight: [6, sichtbar('blatt') + 6], animate: !!sanft
   });
 };
 startAnsicht();
@@ -867,6 +981,8 @@ function waehleKarte() {
   const an = karten[zustand.stufe], aus = karten[zustand.stufe === 'leicht' ? 'schwer' : 'leicht'];
   if (map.hasLayer(aus)) map.removeLayer(aus);
   if (!map.hasLayer(an)) an.addTo(map);
+  // Wie weit man hineinzoomen darf: Satellit zeigt bis Stufe 14 scharfe Bilder, die Geländekarte bis 12
+  map.setMaxZoom(zustand.stufe === 'leicht' ? 14 : 12);
   $('#stufeText').textContent = zustand.stufe === 'leicht'
     ? 'Satellitenbild: Städte, Straßen und Felder sind zu erkennen.'
     : 'Geländekarte ohne Städte und Straßen.';
@@ -881,7 +997,12 @@ const kachelnMoeglich = new Promise(ok => {
 Promise.all([ladeWelt(), kachelnMoeglich]).then(([welt, kacheln]) => {
   const geo = welt && welt.laender;
   if (kacheln) {
-    const gelaende = L.tileLayer(ESRI + 'World_Physical_Map/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 8, attribution: 'Karte © Esri, US National Park Service' });
+    // Geländekarte: Die Grundkarte gibt es nur bis Stufe 8 – darüber wird sie hochgerechnet (etwas unscharf).
+    // Ab Stufe 9 legen wir deshalb ein scharfes Relief mit Flüssen und Seen darüber (ebenfalls ohne Ortsnamen).
+    const gelaende = L.layerGroup([
+      L.tileLayer(ESRI + 'World_Physical_Map/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 8, attribution: 'Karte © Esri, US National Park Service' }),
+      L.tileLayer(ESRI + 'World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}', { minZoom: 9, maxNativeZoom: 12, className: 'relief' })
+    ]);
     const satellit = L.tileLayer(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 17, attribution: 'Bilder © Esri, Maxar, Earthstar Geographics' });
     karten = { leicht: satellit, schwer: gelaende };
     L.control.attribution({ prefix: false, position: 'topright' }).addTo(map);
@@ -993,19 +1114,25 @@ fetch('bilder.json').then(r => r.ok ? r.json() : null).then(b => {
 }).catch(() => {});
 const bildFuer = ort => (BILDER && zustand.bild === 'an' && BILDER[ort.id]) || null;
 function zeigeBild(ort) {
-  const b = bildFuer(ort), fig = $('#ortbild');
-  fig.classList.remove('gross');
-  if (!b) { fig.hidden = true; return; }
+  const b = bildFuer(ort), fig = $('#ortbild'), quelle = $('#ortbildQuelle');
+  if (!b) { fig.hidden = true; quelle.textContent = ''; return; }
   const img = $('#ortbildImg');
-  img.onerror = () => { fig.hidden = true; };
+  img.onerror = () => { fig.hidden = true; quelle.textContent = ''; };
   img.src = b[0];
-  $('#ortbildQuelle').innerHTML = `Foto: <a href="${esc(b[3])}" target="_blank" rel="noopener">${esc(b[1])}</a> · ${esc(b[2])}`;
+  quelle.innerHTML = `Foto: <a href="${esc(b[3])}" target="_blank" rel="noopener">${esc(b[1])}</a> · ${esc(b[2])}`;
   fig.hidden = false;
   // Bild der nächsten Runde schon vorladen, damit es sofort da ist
   const naechster = zustand.liste[zustand.nr], nb = naechster && bildFuer(naechster);
   if (nb) new Image().src = nb[0];
 }
-$('#ortbildImg').addEventListener('click', () => $('#ortbild').classList.toggle('gross'));
+// Großansicht: Antippen des kleinen Bildes öffnet es groß, ein weiterer Tipp (oder Esc) schließt es
+$('#ortbild').addEventListener('click', () => {
+  $('#grossbildImg').src = $('#ortbildImg').src;
+  $('#grossbildQuelle').innerHTML = $('#ortbildQuelle').innerHTML;
+  $('#grossbild').hidden = false;
+});
+$('#grossbild').addEventListener('click', e => { if (!e.target.closest('a')) $('#grossbild').hidden = true; });
+addEventListener('keydown', e => { if (e.key === 'Escape') $('#grossbild').hidden = true; });
 
 // ===== 7. Spielablauf =====
 function mischen(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -1056,17 +1183,23 @@ function tick() {
 }
 
 // Auf die Karte tippen = Pin setzen oder verschieben
+// Den gesetzten Pin kann man mit dem Finger verschieben (draggable). Am Bildschirmrand
+// schiebt die Karte automatisch mit (autoPan).
 map.on('click', e => {
   if (zustand.phase !== 'raten') return;
   zustand.tipp = e.latlng.wrap();
   spielLayer.clearLayers();
-  L.marker(zustand.tipp, { icon: pinIcon, interactive: false }).addTo(spielLayer);
+  const pin = L.marker(zustand.tipp, { icon: pinIcon, draggable: true, autoPan: true, keyboard: false }).addTo(spielLayer);
+  pin.on('dragend', () => { zustand.tipp = pin.getLatLng().wrap(); });
+  $('#hinweis').textContent = 'Zum Korrigieren den Pin ziehen oder woanders tippen.';
   $('#aktion').disabled = false; $('#aktion').textContent = 'Tipp abgeben';
 });
 
 function werteAus() {
   if (zustand.phase !== 'raten') return;
   clearInterval(zustand.uhr); zustand.phase = 'aufloesung';
+  $('#grossbild').hidden = true;
+  spielLayer.eachLayer(l => l.dragging && l.dragging.disable());   // nach der Abgabe nicht mehr verschiebbar
   const ort = zustand.liste[zustand.nr - 1], ziel = L.latLng(ort.lat, ort.lng);
   const km = zustand.tipp ? entfernungKm(zustand.tipp, ziel) : null;
   const p = km === null ? 0 : punkteFuer(km);
@@ -1081,7 +1214,7 @@ function werteAus() {
 
   // Blatt unten: Ergebnis anzeigen
   $('#art').textContent = ort.kategorie + ' · ' + ort.land;
-  $('#hinweis').hidden = true; $('#ergebnis').hidden = false; $('#ortbild').hidden = true;
+  $('#hinweis').hidden = true; $('#ergebnis').hidden = false;
   $('#entfernung').textContent = km === null ? 'kein Tipp' : kmText(km);
   zaehleHoch($('#rundenpunkte'), p);
   $('#punkteAnzeige').textContent = zahl(zustand.punkte) + ' Pkt';
@@ -1122,6 +1255,23 @@ $('#aktion').addEventListener('click', () => {
   else if (zustand.phase === 'aufloesung') zustand.nr < zustand.runden ? naechsteRunde() : zeigeEnde();
 });
 $('#los').addEventListener('click', starteSpiel);
+// Globus-Knopf: zurück zur ganzen Welt
+$('#weltknopf').addEventListener('click', () => startAnsicht(true));
+// Spiel abbrechen: Uhr anhalten und nachfragen
+$('#abbrechen').addEventListener('click', () => {
+  if (zustand.phase === 'raten') { zustand.rest = zustand.ende - Date.now(); clearInterval(zustand.uhr); }
+  $('#abbruch').classList.add('an');
+});
+$('#weiterspielen').addEventListener('click', () => {
+  $('#abbruch').classList.remove('an');
+  if (zustand.phase === 'raten') { zustand.ende = Date.now() + zustand.rest; clearInterval(zustand.uhr); zustand.uhr = setInterval(tick, 200); tick(); }
+});
+$('#abbrechenJa').addEventListener('click', () => {
+  clearInterval(zustand.uhr); zustand.phase = 'start';
+  $('#abbruch').classList.remove('an'); $('#grossbild').hidden = true;
+  $('#hud').classList.remove('an'); $('#blatt').classList.remove('an');
+  spielLayer.clearLayers(); startAnsicht(); $('#start').classList.add('an');
+});
 $('#nochmal').addEventListener('click', starteSpiel);
 $('#zumStart').addEventListener('click', () => { $('#ende').classList.remove('an'); spielLayer.clearLayers(); startAnsicht(); $('#start').classList.add('an'); });
 addEventListener('resize', () => map.invalidateSize());
