@@ -703,6 +703,7 @@ const zustand = {
   phase: 'start', ende: 0, uhr: null    // start | raten | aufloesung | ende
 };
 const $ = s => document.querySelector(s);
+let BILDER = null;   // Bilder zu den Orten, werden unten aus bilder.json geladen
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const zahl = n => n.toLocaleString('de-DE');
 
@@ -937,7 +938,6 @@ ladeEinstellungen(); zeigeZusammenfassung(); zeigeRekord();
 // ===== Bilder zu den Orten =====
 // bilder.json liegt neben dem Spiel: { ID: [Bild-URL, Fotograf, Lizenz, Seite auf Wikimedia Commons] }.
 // In der Claude-Testansicht ist die Datei nicht da – dann läuft das Spiel einfach ohne Bilder.
-let BILDER = null;
 fetch('bilder.json').then(r => r.ok ? r.json() : null).then(b => {
   if (!b) return;
   BILDER = b; $('#bildGruppe').hidden = false; zeigeZusammenfassung();
