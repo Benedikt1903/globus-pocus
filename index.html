@@ -1649,12 +1649,16 @@ function multiZeitUm() {
   const r = multi.lobby && multi.lobby.runde;
   if (multi.beendet < 2 && multi.lobby && multi.lobby.status === 'raten') {
     multi.beendet++;
-    setTimeout(() => { if (multi.aktiv && multi.lobby.status === 'raten' && multi.lobby.runde === r) sb().rpc('runde_beenden', { l: multi.id, r }); }, multi.beendet === 1 ? 300 : 6000);
+    setTimeout(() => { if (multi.aktiv && multi.lobby.status === 'raten' && multi.lobby.runde === r) sb().rpc('runde_beenden', { l: multi.id, r }).then(() => {}); }, multi.beendet === 1 ? 300 : 6000);
   }
 }
 function multiAktion() {
   if (zustand.phase === 'raten') return multiAbgeben();
-  if (zustand.phase === 'aufloesung' && istHost()) { $('#aktion').disabled = true; sb().rpc('naechste_runde', { l: multi.id }); }
+  if (zustand.phase === 'aufloesung' && istHost()) {
+    // Wichtig: Supabase schickt eine Anfrage erst los, wenn man auf die Antwort wartet (then/await)
+    $('#aktion').disabled = true;
+    sb().rpc('naechste_runde', { l: multi.id }).then(({ error }) => { if (error) $('#aktion').disabled = false; });
+  }
 }
 
 // --- Auflösung: alle Pins in den Spielerfarben ---
