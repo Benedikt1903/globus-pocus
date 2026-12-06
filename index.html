@@ -126,6 +126,9 @@ h1 span{color:var(--koralle)}
       <button data-wert="5" aria-pressed="false">5</button><button data-wert="10" aria-pressed="true">10</button><button data-wert="15" aria-pressed="false">15</button></div></div>
     <div class="gruppe"><div>Zeit pro Runde</div><div class="chips" data-feld="zeit">
       <button data-wert="30" aria-pressed="false">30 s</button><button data-wert="45" aria-pressed="true">45 s</button><button data-wert="60" aria-pressed="false">60 s</button></div></div>
+    <div class="gruppe" id="stufeGruppe" hidden><div>Schwierigkeit</div><div class="chips" data-feld="stufe">
+      <button data-wert="leicht" aria-pressed="false">Leicht · Satellit</button><button data-wert="schwer" aria-pressed="true">Schwer · Gelände</button></div>
+      <p class="klein" id="stufeText">Geländekarte ohne Städte und Straßen.</p></div>
     <div class="rekord"><span>Dein Rekord auf diesem Gerät</span><strong id="rekord">noch keiner</strong></div>
     <button class="knopf" id="los" disabled>Karte lädt …</button>
     <p class="klein">Bilder, Profile und Multiplayer folgen in den nächsten Phasen. Kartendaten: Natural Earth.</p>
@@ -254,7 +257,7 @@ const ORTE = [
 
 // ===== 2. Spielzustand: alles, was sich während des Spiels ändert =====
 const zustand = {
-  kat: 'alle', runden: 10, zeit: 45,   // Einstellungen
+  kat: 'alle', runden: 10, zeit: 45, stufe: 'schwer',   // Einstellungen
   liste: [], nr: 0, punkte: 0,          // gezogene Orte, aktuelle Runde, Gesamtpunkte
   tipp: null, ergebnisse: [],           // gesetzter Pin und Ergebnisse pro Runde
   phase: 'start', ende: 0, uhr: null    // start | raten | aufloesung | ende
@@ -365,6 +368,19 @@ const farbe = name => { const i = document.createElement('i'); i.style.color = `
 // anderen Servern laden darf – also auf unserer eigenen Webadresse, nicht in der Claude-Testansicht.
 // Wir testen das mit einem einzelnen Kartenbild und entscheiden dann, welche Karte wir zeigen.
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+let karten = null;   // { leicht: Satellit, schwer: Gelände } – nur wenn Kartenbilder laden dürfen
+
+// Die Karte hängt an der Schwierigkeit und wird nur auf dem Startbildschirm gewählt.
+// Während des Spiels gibt es keinen Umschalter – so kann niemand mitten im Spiel auf Satellit wechseln.
+function waehleKarte() {
+  if (!karten) return;
+  const an = karten[zustand.stufe], aus = karten[zustand.stufe === 'leicht' ? 'schwer' : 'leicht'];
+  if (map.hasLayer(aus)) map.removeLayer(aus);
+  if (!map.hasLayer(an)) an.addTo(map);
+  $('#stufeText').textContent = zustand.stufe === 'leicht'
+    ? 'Satellitenbild: Städte, Straßen und Felder sind zu erkennen.'
+    : 'Geländekarte ohne Städte und Straßen.';
+}
 const kachelnMoeglich = new Promise(ok => {
   const bild = new Image(), zeit = setTimeout(() => ok(false), 4000);
   bild.onload = () => { clearTimeout(zeit); ok(true); };
@@ -377,9 +393,10 @@ Promise.all([ladeWelt(), kachelnMoeglich]).then(([welt, kacheln]) => {
   if (kacheln) {
     const gelaende = L.tileLayer(ESRI + 'World_Physical_Map/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 8, attribution: 'Karte © Esri, US National Park Service' });
     const satellit = L.tileLayer(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 17, attribution: 'Bilder © Esri, Maxar, Earthstar Geographics' });
-    gelaende.addTo(map);
-    L.control.layers({ 'Gelände': gelaende, 'Satellit': satellit }, null, { position: 'topright' }).addTo(map);
+    karten = { leicht: satellit, schwer: gelaende };
     L.control.attribution({ prefix: false, position: 'topright' }).addTo(map);
+    $('#stufeGruppe').hidden = false;
+    waehleKarte(); zeigeRekord();
   }
   if (geo) {
     raeumeAuf(geo);
@@ -418,8 +435,9 @@ const pinIcon = L.divIcon({ className: '', html: '<div class="pin"></div>', icon
 const zielIcon = L.divIcon({ className: '', html: '<div class="ziel"></div>', iconSize: [30, 30], iconAnchor: [15, 15] });
 
 // ===== 5. Rekord im Browser speichern (später kommt das in die Datenbank) =====
-const REKORD = 'geoguesser-rekord-1000';   // neuer Name, weil sich die Punkteskala geändert hat
-const leseRekord = () => { try { return JSON.parse(localStorage.getItem(REKORD)) || null; } catch (e) { return null; } };
+// Eigener Rekord pro Schwierigkeit, damit "Leicht" und "Schwer" fair getrennt bleiben
+const REKORD = () => 'geoguesser-rekord-1000' + (karten ? '-' + zustand.stufe : '');
+const leseRekord = () => { try { return JSON.parse(localStorage.getItem(REKORD())) || null; } catch (e) { return null; } };
 const zeigeRekord = () => { const r = leseRekord(); $('#rekord').textContent = r ? zahl(r.schnitt) + ' Pkt/Runde' : 'noch keiner'; };
 zeigeRekord();
 
@@ -428,7 +446,8 @@ document.querySelectorAll('.chips').forEach(gruppe => gruppe.addEventListener('c
   const b = e.target.closest('button'); if (!b) return;
   gruppe.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
   const feld = gruppe.dataset.feld;
-  zustand[feld] = feld === 'kat' ? b.dataset.wert : Number(b.dataset.wert);
+  zustand[feld] = (feld === 'kat' || feld === 'stufe') ? b.dataset.wert : Number(b.dataset.wert);
+  if (feld === 'stufe') { waehleKarte(); zeigeRekord(); }
 }));
 
 // ===== 7. Spielablauf =====
@@ -522,8 +541,8 @@ function zeigeEnde() {
   const max = zustand.runden * MAX_PUNKTE, schnitt = Math.round(zustand.punkte / zustand.runden);
   $('#gesamt').textContent = zahl(zustand.punkte);
   const alt = leseRekord(), neu = !alt || schnitt > alt.schnitt;
-  if (neu) { try { localStorage.setItem(REKORD, JSON.stringify({ schnitt, punkte: zustand.punkte, runden: zustand.runden })); } catch (e) {} }
-  $('#gesamtText').innerHTML = `von ${zahl(max)} möglichen Punkten · ${zahl(schnitt)} pro Runde` + (neu ? ' <span class="neu">Neuer Rekord</span>' : '');
+  if (neu) { try { localStorage.setItem(REKORD(), JSON.stringify({ schnitt, punkte: zustand.punkte, runden: zustand.runden })); } catch (e) {} }
+  $('#gesamtText').innerHTML = `von ${zahl(max)} möglichen Punkten · ${zahl(schnitt)} pro Runde` + (karten ? (zustand.stufe === 'leicht' ? ' · Leicht' : ' · Schwer') : '') + (neu ? ' <span class="neu">Neuer Rekord</span>' : '');
   $('#liste').innerHTML = zustand.ergebnisse.map((r, i) =>
     `<li><span>${i + 1}</span><span>${esc(r.ort.name)}</span><span class="km">${r.km === null ? '–' : esc(kmText(r.km))}</span><span class="p">${zahl(r.p)}</span></li>`).join('');
   zeigeRekord();
