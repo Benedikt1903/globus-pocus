@@ -93,7 +93,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 /* Bild zum Ort im unteren Blatt; Antippen vergrößert es */
 .ortbild{margin:0 0 10px;border-radius:14px;overflow:hidden;position:relative;background:var(--linie)}
 .ortbild[hidden]{display:none}
-.ortbild img{display:block;width:100%;height:min(28vh,220px);object-fit:cover;cursor:zoom-in;transition:height .2s}
+.ortbild img{display:block;width:100%;height:min(24vh,190px);object-fit:cover;cursor:zoom-in;transition:height .2s}
 .ortbild.gross img{height:min(62vh,520px);object-fit:contain;background:#000;cursor:zoom-out}
 .ortbild figcaption{position:absolute;left:0;right:0;bottom:0;padding:3px 8px;font-size:11px;color:#fff;background:linear-gradient(transparent,rgb(0 0 0/.6));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ortbild figcaption a{color:#fff}
@@ -735,10 +735,14 @@ map.on('moveend', () => {
   const lat = Math.max(-65, Math.min(75, c.lat)), lng = Math.max(-180, Math.min(180, c.lng));
   if (lat !== c.lat || lng !== c.lng) map.panTo([lat, lng]);
 });
+// Startansicht: die ganze Welt (ohne Antarktis) passt genau in den freien Bereich
+// zwischen der Anzeige oben und dem Blatt unten – egal wie hoch das Blatt mit Bild gerade ist.
 const startAnsicht = () => {
-  const z = Math.max(0.5, Math.log2(map.getSize().x / 256));   // so groß, dass die Welt die Breite füllt
-  map.setMinZoom(Math.max(0, z - 0.5));
-  map.setView([25, 10], z);
+  const sichtbar = id => { const el = document.getElementById(id); return el && el.classList.contains('an') ? el.offsetHeight : 0; };
+  map.setMinZoom(0);
+  map.fitBounds(L.latLngBounds([[-50, -168], [72, 180]]), {
+    paddingTopLeft: [6, sichtbar('hud') + 6], paddingBottomRight: [6, sichtbar('blatt') + 6], animate: false
+  });
 };
 startAnsicht();
 const spielLayer = L.layerGroup().addTo(map);   // hier landen Pins und Linien
@@ -982,7 +986,7 @@ function starteSpiel() {
 
 function naechsteRunde() {
   zustand.nr++; zustand.tipp = null; zustand.phase = 'raten';
-  spielLayer.clearLayers(); startAnsicht();
+  spielLayer.clearLayers();
   const ort = zustand.liste[zustand.nr - 1];
   $('#rundeAnzeige').textContent = `Runde ${zustand.nr}/${zustand.runden}`;
   $('#punkteAnzeige').textContent = zahl(zustand.punkte) + ' Pkt';
@@ -992,6 +996,7 @@ function naechsteRunde() {
   $('#hinweis').textContent = 'Tippe auf die Karte, um deinen Pin zu setzen. Zoomen mit zwei Fingern.';
   $('#hinweis').hidden = false; $('#ergebnis').hidden = true;
   $('#aktion').disabled = true; $('#aktion').textContent = 'Erst Pin setzen';
+  startAnsicht();   // erst jetzt: Bild und Text sind gesetzt, das Blatt hat seine endgültige Höhe
   // Countdown: wir merken uns den Endzeitpunkt und vergleichen regelmäßig mit der Uhr
   zustand.ende = Date.now() + zustand.zeit * 1000;
   clearInterval(zustand.uhr); zustand.uhr = setInterval(tick, 200); tick();
