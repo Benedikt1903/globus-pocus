@@ -47,7 +47,7 @@ h1{font-size:clamp(24px,6vw,34px);line-height:1.1;margin:2px 0 0;font-weight:800
       <div><div class="art" id="art">–</div><h1 id="ortname">Lädt …</h1></div>
     </div>
     <div class="filter" id="filter" style="margin-top:10px">
-      <button data-k="alle" aria-pressed="true">Alle</button><button data-k="W" aria-pressed="false">Wahrzeichen</button><button data-k="H" aria-pressed="false">Hauptstädte</button><button data-k="S" aria-pressed="false">Städte</button><button data-k="offen" aria-pressed="false">Nur offene</button>
+      <button data-k="alle" aria-pressed="true">Alle</button><button data-k="W" aria-pressed="false">Wahrzeichen</button><button data-k="H" aria-pressed="false">Hauptstädte</button><button data-k="S" aria-pressed="false">Städte</button><button data-k="offen" aria-pressed="false">Nur offene</button><button data-k="N" aria-pressed="false">Nachsuche (17)</button>
     </div>
   </div>
 </header>
@@ -596,6 +596,8 @@ const ORTE = [
 ["Q2209873","Tigernest (Taktshang)","Bhutan","W"]
 ];
 const KAT = { H: 'Hauptstadt', S: 'Stadt', W: 'Wahrzeichen' };
+// Orte, bei denen beim ersten Durchgang kein Bild gepasst hat: eigene Suchbegriffe
+const NACHSUCHE = {"Q12495": ["Burj Khalifa Dubai skyline", "Burj Khalifa tower"], "Q217265": ["Cappadocia balloons", "Göreme fairy chimneys"], "Q214619": ["Little Mermaid statue Copenhagen", "Den lille Havfrue"], "Q15312": ["Jungfrau mountain Switzerland", "Jungfrau Eiger Mönch"], "Q515229": ["Palau Capitol Melekeok", "Ngerulmud capitol building"], "Q23661": ["Wellington harbour New Zealand", "Wellington Beehive parliament", "Wellington cable car"], "Q727": ["Amsterdam canal houses", "Amsterdam Rijksmuseum", "Amsterdam grachten"], "Q31026": ["Nauru island coast", "Nauru parliament"], "Q12919": ["Majuro atoll", "Majuro lagoon"], "Q3561": ["Algiers Casbah", "Notre Dame d'Afrique Algiers", "Maqam Echahid Algiers"], "Q3688": ["Nouakchott mosque", "Nouakchott city"], "Q1140136": ["Ciudad de la Paz Equatorial Guinea", "Oyala Equatorial Guinea"], "Q8652": ["Miami Beach Ocean Drive", "Miami skyline downtown"], "Q16555": ["Houston skyline", "Space Center Houston"], "Q12439": ["Detroit skyline Renaissance Center", "Detroit downtown"], "Q8969": ["Cancun beach hotel zone", "Cancun Caribbean beach"], "Q406": ["Blue Mosque Istanbul", "Galata Tower Istanbul", "Istanbul Bosphorus skyline"]};
 const SPEICHER = 'globuspocus-bildauswahl';
 const $ = s => document.querySelector(s);
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -643,20 +645,25 @@ async function vorschlaege(ort) {
     const r = await api('commons.wikimedia.org', { action: 'query', titles: 'File:' + p18[id], ...ii });
     for (const s of Object.values((r.query || {}).pages || {})) { const b = bildInfo(s); if (b) ergebnis.push(b); }
   }
-  const suche = ort[3] === 'W' ? begriff : begriff + ' landmark';
-  const r = await api('commons.wikimedia.org', { action: 'query', generator: 'search', gsrsearch: suche + ' filetype:bitmap', gsrnamespace: 6, gsrlimit: 14, ...ii });
-  const seiten = Object.values((r.query || {}).pages || {}).sort((a, b) => a.index - b.index);
-  for (const s of seiten) {
-    const b = bildInfo(s); const info = s.imageinfo && s.imageinfo[0];
-    if (!b || unpassend.test(b.datei) || !info || info.width < 600 || ergebnis.some(x => x.datei === b.datei)) continue;
-    ergebnis.push(b); if (ergebnis.length >= 8) break;
+  const begriffe = NACHSUCHE[id] || [ort[3] === 'W' ? begriff : begriff + ' landmark'];
+  const max = NACHSUCHE[id] ? 12 : 8, jeBegriff = NACHSUCHE[id] ? Math.ceil(12 / begriffe.length) + 1 : 8;
+  for (const suche of begriffe) {
+    const r = await api('commons.wikimedia.org', { action: 'query', generator: 'search', gsrsearch: suche + ' filetype:bitmap', gsrnamespace: 6, gsrlimit: 14, ...ii });
+    const seiten = Object.values((r.query || {}).pages || {}).sort((a, b) => a.index - b.index);
+    let n = 0;
+    for (const s of seiten) {
+      const b = bildInfo(s); const info = s.imageinfo && s.imageinfo[0];
+      if (!b || unpassend.test(b.datei) || !info || info.width < 600 || ergebnis.some(x => x.datei === b.datei)) continue;
+      ergebnis.push(b); n++; if (n >= jeBegriff || ergebnis.length >= max) break;
+    }
+    if (ergebnis.length >= max) break;
   }
   cache[id] = ergebnis;
   return ergebnis;
 }
 
 function baueListe() {
-  liste = ORTE.filter(o => filter === 'alle' ? true : filter === 'offen' ? !(o[0] in auswahl) : o[3] === filter);
+  liste = ORTE.filter(o => filter === 'alle' ? true : filter === 'offen' ? !(o[0] in auswahl) : filter === 'N' ? o[0] in NACHSUCHE : o[3] === filter);
   if (pos >= liste.length) pos = Math.max(0, liste.length - 1);
 }
 
@@ -714,9 +721,14 @@ $('#kopieren').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(export_()); $('#kopieren').textContent = 'Kopiert ✓'; } catch (e) { $('#kopieren').textContent = 'Kopieren nicht möglich'; }
 });
 
-// Start: zuerst die erste offene Stelle anzeigen
+// Start: Gibt es noch Orte für die Nachsuche ohne Bild, gleich dort beginnen
+if (Object.keys(NACHSUCHE).some(id => !auswahl[id])) {
+  filter = 'N';
+  $('#filter').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.k === 'N'));
+}
+// sonst: zuerst die erste offene Stelle anzeigen
 baueListe();
-const ersteOffene = liste.findIndex(o => !(o[0] in auswahl));
+const ersteOffene = liste.findIndex(o => filter === 'N' ? !auswahl[o[0]] : !(o[0] in auswahl));
 pos = ersteOffene >= 0 ? ersteOffene : 0;
 zeige();
 }
