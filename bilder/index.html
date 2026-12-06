@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Globus Pocus – Bilder auswählen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: Werkzeug zum schnellen Aussortieren – ruhig, groß, daumenfreundlich.
+   IDEA: Ein Leuchttisch: die Fotos liegen groß nebeneinander, eins wird angetippt.
+   PICTURE: Die Bildvorschläge selbst im Raster.
+   COLOUR and TYPE: Dunkles Kartenblau wie im Spiel, Gold für die Auswahl; Rubik.
+   LAYOUT: Oben Ort + Fortschritt, darunter Bildraster, unten feste Leiste mit Knöpfen. */
+:root{color-scheme:light dark;--bg:light-dark(#eef2f4,#0b2233);--panel:light-dark(#fff,#13293a);--ink:light-dark(#14212b,#eef3f6);--muted:light-dark(#566673,#a3b5c2);--linie:light-dark(#dde3e8,#24425a);--gold:#ffc93c;--koralle:#ff5a4e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;padding-bottom:calc(env(safe-area-inset-bottom) + 96px)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.kopf{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--linie);padding:calc(env(safe-area-inset-top) + 12px) 16px 12px}
+.kopf .innen{max-width:900px;margin:0 auto}
+.zeile{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.titel{font-size:13px;color:var(--muted);font-weight:500}
+.balken{height:6px;border-radius:3px;background:var(--linie);margin:8px 0 10px;overflow:hidden}
+.balken i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+.art{font-size:13px;color:var(--muted)}
+h1{font-size:clamp(24px,6vw,34px);line-height:1.1;margin:2px 0 0;font-weight:800;text-wrap:balance}
+.filter{display:flex;gap:6px;flex-wrap:wrap}
+.filter button{min-height:36px;padding:0 12px;border-radius:18px;border:2px solid var(--linie);background:transparent;font-size:14px;font-weight:500}
+.filter button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.tipp{max-width:900px;margin:12px auto 0;padding:0 16px;color:var(--muted);font-size:14px}
+</style>
+<header class="kopf">
+  <div class="innen">
+    <div class="zeile"><span class="titel">Globus Pocus · Bilder auswählen</span><span class="titel" id="zaehler">0 / 0</span></div>
+    <div class="balken"><i id="fortschritt"></i></div>
+    <div class="zeile" style="align-items:flex-end">
+      <div><div class="art" id="art">–</div><h1 id="ortname">Lädt …</h1></div>
+    </div>
+    <div class="filter" id="filter" style="margin-top:10px">
+      <button data-k="alle" aria-pressed="true">Alle</button><button data-k="W" aria-pressed="false">Wahrzeichen</button><button data-k="H" aria-pressed="false">Hauptstädte</button><button data-k="S" aria-pressed="false">Städte</button><button data-k="offen" aria-pressed="false">Nur offene</button>
+    </div>
+  </div>
+</header>
+<p class="tipp" id="tipp">Tippe das Bild an, das den Ort am besten zeigt – ohne Schild oder Schriftzug mit dem Namen. Bei Hauptstädten am liebsten ein bekanntes Wahrzeichen der Stadt.</p>
+
+<style>
+.raster{max-width:900px;margin:12px auto 0;padding:0 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:700px){.raster{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.bild{position:relative;border:3px solid transparent;border-radius:14px;overflow:hidden;background:var(--linie);aspect-ratio:4/3;padding:0}
+.bild img{width:100%;height:100%;object-fit:cover;display:block}
+.bild[aria-pressed=true]{border-color:var(--gold)}
+.bild[aria-pressed=true]::after{content:"✓";position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#14212b;font-weight:800;display:grid;place-items:center}
+.bild small{position:absolute;left:0;right:0;bottom:0;padding:4px 8px;background:linear-gradient(transparent,rgb(0 0 0/.65));color:#fff;font-size:11px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.leer{grid-column:1/-1;padding:30px 0;text-align:center;color:var(--muted)}
+</style>
+<main class="raster" id="raster" aria-live="polite"></main>
+
+<style>
+.leiste{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--panel);border-top:1px solid var(--linie);padding:10px 16px calc(env(safe-area-inset-bottom) + 10px)}
+.leiste .innen{max-width:900px;margin:0 auto;display:grid;grid-template-columns:auto auto 1fr auto;gap:8px}
+.knopf{min-height:48px;border-radius:12px;border:2px solid var(--linie);background:transparent;padding:0 14px;font-weight:700}
+.knopf.gold{background:var(--gold);border-color:var(--gold);color:#14212b}
+.knopf.weg{color:var(--koralle)}
+.dialog{position:fixed;inset:0;z-index:10;background:rgb(6 22 36/.6);display:none;align-items:center;justify-content:center;padding:16px}
+.dialog.an{display:flex}
+.dialog .karte{background:var(--panel);border-radius:20px;padding:22px;max-width:460px;width:100%}
+.dialog h2{margin:0 0 8px;font-size:24px}
+.dialog p{margin:0 0 14px;color:var(--muted)}
+.dialog .knopf{width:100%;margin-top:8px}
+</style>
+<nav class="leiste">
+  <div class="innen">
+    <button class="knopf" id="zurueck" aria-label="Vorheriger Ort">←</button>
+    <button class="knopf weg" id="keins">Keins passt</button>
+    <button class="knopf" id="weiter">Überspringen →</button>
+    <button class="knopf gold" id="fertig">Speichern</button>
+  </div>
+</nav>
+<section class="dialog" id="dialog">
+  <div class="karte">
+    <h2>Auswahl speichern</h2>
+    <p id="stand">–</p>
+    <button class="knopf gold" id="herunterladen">Als Datei herunterladen</button>
+    <button class="knopf" id="kopieren">In die Zwischenablage kopieren</button>
+    <button class="knopf" id="schliessen">Weiter auswählen</button>
+    <p style="margin-top:14px;font-size:13px">Die Datei <b>bilder-auswahl.json</b> in deinen Projektordner legen (Ordner <b>data</b>) – Claude übernimmt den Rest. Dein Fortschritt bleibt in diesem Browser gespeichert.</p>
+  </div>
+</section>
+
+<script>
+{
+// [ID, Name, Land, Kategorie H/S/W]
+const ORTE = [
+["Q237","Vatikanstadt","Vatikanstadt","H"],
+["Q3733","Conakry","Guinea","H"],
+["Q3870","Nairobi","Kenia","H"],
+["Q36168","Bridgetown","Barbados","H"],
+["Q3935","Windhoek","Namibia","H"],
+["Q39178","Port of Spain","Trinidad und Tobago","H"],
+["Q3882","Manama","Bahrain","H"],
+["Q269","Taschkent","Usbekistan","H"],
+["Q3043","Belmopan","Belize","H"],
+["Q649","Moskau","Russland","H"],
+["Q18808","Pjöngjang","Nordkorea","H"],
+["Q38834","Nukuʻalofa","Tonga","H"],
+["Q515229","Ngerulmud","Palau","H"],
+["Q23661","Wellington","Neuseeland","H"],
+["Q1748","Kopenhagen","Dänemark","H"],
+["Q3624","Addis Abeba","Äthiopien","H"],
+["Q3659","N’Djamena","Tschad","H"],
+["Q2868","Lima","Peru","H"],
+["Q90","Paris","Frankreich","H"],
+["Q727","Amsterdam","Niederlande","H"],
+["Q61","Washington, D.C.","USA","H"],
+["Q31026","Yaren","Nauru","H"],
+["Q1850","Phnom Penh","Kambodscha","H"],
+["Q3768","Yamoussoukro","Elfenbeinküste","H"],
+["Q3929","Port Louis","Mauritius","H"],
+["Q12919","Majuro","Marshallinseln","H"],
+["Q334","Singapur","Singapur","H"],
+["Q1757","Helsinki","Finnland","H"],
+["Q3561","Algier","Algerien","H"],
+["Q3688","Nouakchott","Mauretanien","H"],
+["Q23800","Valletta","Malta","H"],
+["Q42751","Palikir","Mikronesien","H"],
+["Q41547","St. George’s","Grenada","H"],
+["Q3940","Victoria","Seychellen","H"],
+["Q3001","Paramaribo","Suriname","H"],
+["Q3825","Libreville","Gabun","H"],
+["Q2844","Brasília","Brasilien","H"],
+["Q34692","Kingston","Jamaika","H"],
+["Q2900","Quito","Ecuador","H"],
+["Q21197","Kischinau","Moldau","H"],
+["Q437","Ljubljana","Slowenien","H"],
+["Q38807","Suva","Fidschi","H"],
+["Q36260","Apia","Samoa","H"],
+["Q3630","Jakarta","Indonesien","H"],
+["Q41474","Kingstown","St. Vincent und die Grenadinen","H"],
+["Q1930","Ottawa","Kanada","H"],
+["Q2280","Minsk","Belarus","H"],
+["Q3926","Pretoria","Südafrika","H"],
+["Q1435","Zagreb","Kroatien","H"],
+["Q1899","Kiew","Ukraine","H"],
+["Q41699","Castries","St. Lucia","H"],
+["Q1520","Astana","Kasachstan","H"],
+["Q1953","Jerewan","Armenien","H"],
+["Q3787","Abuja","Nigeria","H"],
+["Q3114","Canberra","Australien","H"],
+["Q1844","Vaduz","Liechtenstein","H"],
+["Q23430","Ulaanbaatar","Mongolei","H"],
+["Q1754","Stockholm","Schweden","H"],
+["Q1773","Riga","Lettland","H"],
+["Q3915","Antananarivo","Madagaskar","H"],
+["Q34126","Funafuti","Tuvalu","H"],
+["Q1863","Andorra la Vella","Andorra","H"],
+["Q3711","Belgrad","Serbien","H"],
+["Q131233","South Tarawa","Kiribati","H"],
+["Q19660","Bukarest","Rumänien","H"],
+["Q1486","Buenos Aires","Argentinien","H"],
+["Q2907","Sucre","Bolivien","H"],
+["Q1533","Caracas","Venezuela","H"],
+["Q1848","San Marino","San Marino","H"],
+["Q1770","Tallinn","Estland","H"],
+["Q9248","Baku","Aserbaidschan","H"],
+["Q3761","Accra","Ghana","H"],
+["Q3856","Nikosia","Zypern","H"],
+["Q3739","Bissau","Guinea-Bissau","H"],
+["Q1563","Havanna","Kuba","H"],
+["Q3070","San José","Costa Rica","H"],
+["Q3859","Kigali","Ruanda","H"],
+["Q994","Tiflis","Georgien","H"],
+["Q3551","Rabat","Marokko","H"],
+["Q1780","Bratislava","Slowakei","H"],
+["Q1490","Tokio","Japan","H"],
+["Q216","Vilnius","Litauen","H"],
+["Q3674","Niamey","Niger","H"],
+["Q220","Rom","Italien","H"],
+["Q3894","Kampala","Uganda","H"],
+["Q585","Oslo","Norwegen","H"],
+["Q472","Sofia","Bulgarien","H"],
+["Q1741","Wien","Österreich","H"],
+["Q37806","Port Vila","Vanuatu","H"],
+["Q2841","Bogotá","Kolumbien","H"],
+["Q3780","Freetown","Sierra Leone","H"],
+["Q36526","Port Moresby","Papua-Neuguinea","H"],
+["Q41295","Basseterre","St. Kitts und Nevis","H"],
+["Q1761","Dublin","Irland","H"],
+["Q2887","Santiago de Chile","Chile","H"],
+["Q9310","Dili","Osttimor","H"],
+["Q11194","Sarajevo","Bosnien und Herzegowina","H"],
+["Q40921","Honiara","Salomonen","H"],
+["Q3808","Yaoundé","Kamerun","H"],
+["Q23564","Podgorica","Montenegro","H"],
+["Q64","Berlin","Deutschland","H"],
+["Q2449","Mogadischu","Somalia","H"],
+["Q3748","Monrovia","Liberia","H"],
+["Q70","Bern","Schweiz","H"],
+["Q3718","Dakar","Senegal","H"],
+["Q85","Kairo","Ägypten","H"],
+["Q3579","Tripolis","Libyen","H"],
+["Q3751","Praia","Kap Verde","H"],
+["Q84","London","Vereinigtes Königreich","H"],
+["Q3640","Ankara","Türkei","H"],
+["Q3904","Mbabane","Eswatini","H"],
+["Q956","Peking","China","H"],
+["Q1764","Reykjavík","Island","H"],
+["Q19689","Tirana","Albanien","H"],
+["Q270","Warschau","Polen","H"],
+["Q2807","Madrid","Spanien","H"],
+["Q3726","Banjul","Gambia","H"],
+["Q3889","Maputo","Mosambik","H"],
+["Q384","Skopje","Nordmazedonien","H"],
+["Q987","Neu-Delhi","Indien","H"],
+["Q10717","Georgetown","Guyana","H"],
+["Q235","Monaco","Monaco","H"],
+["Q3876","Lilongwe","Malawi","H"],
+["Q1085","Prag","Tschechien","H"],
+["Q239","Brüssel","Belgien","H"],
+["Q3932","São Tomé","São Tomé und Príncipe","H"],
+["Q1781","Budapest","Ungarn","H"],
+["Q597","Lissabon","Portugal","H"],
+["Q1524","Athen","Griechenland","H"],
+["Q3909","Maseru","Lesotho","H"],
+["Q1842","Luxemburg","Luxemburg","H"],
+["Q1963","Chartum","Sudan","H"],
+["Q2933","Asunción","Paraguay","H"],
+["Q3861","Doha","Katar","H"],
+["Q1335","Montevideo","Uruguay","H"],
+["Q3826","Maskat","Oman","H"],
+["Q3692","Riad","Saudi-Arabien","H"],
+["Q36281","Roseau","Dominica","H"],
+["Q34820","Santo Domingo","Dominikanische Republik","H"],
+["Q1354","Dhaka","Bangladesch","H"],
+["Q9365","Duschanbe","Tadschikistan","H"],
+["Q3844","Brazzaville","Republik Kongo","H"],
+["Q3820","Beirut","Libanon","H"],
+["Q41963","Sri Jayewardenepura Kotte","Sri Lanka","H"],
+["Q9347","Malé","Malediven","H"],
+["Q1865","Kuala Lumpur","Malaysia","H"],
+["Q2467","Nassau","Bahamas","H"],
+["Q36262","St. John's","Antigua und Barbuda","H"],
+["Q9270","Thimphu","Bhutan","H"],
+["Q3642","Asmara","Eritrea","H"],
+["Q9361","Bischkek","Kirgisistan","H"],
+["Q3037","Kathmandu","Nepal","H"],
+["Q3238","Tegucigalpa","Honduras","H"],
+["Q1861","Bangkok","Thailand","H"],
+["Q1461","Manila","Philippinen","H"],
+["Q3921","Harare","Simbabwe","H"],
+["Q3777","Ouagadougou","Burkina Faso","H"],
+["Q167551","Gitega","Burundi","H"],
+["Q3604","Dschibuti","Dschibuti","H"],
+["Q3110","San Salvador","El Salvador","H"],
+["Q1489","Mexiko-Stadt","Mexiko","H"],
+["Q35178","Kuweit-Stadt","Kuwait","H"],
+["Q3766","Damaskus","Syrien","H"],
+["Q3897","Luanda","Angola","H"],
+["Q3919","Gaborone","Botswana","H"],
+["Q3792","Lomé","Togo","H"],
+["Q3805","Amman","Jordanien","H"],
+["Q37400","Naypyidaw","Myanmar","H"],
+["Q3703","Bamako","Mali","H"],
+["Q3799","Porto-Novo","Benin","H"],
+["Q3274","Managua","Nicaragua","H"],
+["Q3881","Lusaka","Sambia","H"],
+["Q9279","Bandar Seri Begawan","Brunei","H"],
+["Q3572","Tunis","Tunesien","H"],
+["Q3616","Teheran","Iran","H"],
+["Q1555","Guatemala-Stadt","Guatemala","H"],
+["Q3832","Bangui","Zentralafrikanische Republik","H"],
+["Q1858","Hanoi","Vietnam","H"],
+["Q5838","Kabul","Afghanistan","H"],
+["Q23438","Aşgabat","Turkmenistan","H"],
+["Q1947","Juba","Südsudan","H"],
+["Q34261","Port-au-Prince","Haiti","H"],
+["Q9326","Vientiane","Laos","H"],
+["Q3838","Kinshasa","Demokratische Republik Kongo","H"],
+["Q1530","Bagdad","Irak","H"],
+["Q1140136","Ciudad de la Paz","Äquatorialguinea","H"],
+["Q3901","Moroni","Komoren","H"],
+["Q1362","Islamabad","Pakistan","H"],
+["Q3306","Panama-Stadt","Panama","H"],
+["Q8684","Seoul","Südkorea","H"],
+["Q3866","Dodoma","Tansania","H"],
+["Q2471","Sanaa","Jemen","H"],
+["Q1519","Abu Dhabi","Vereinigte Arabische Emirate","H"],
+["Q60","New York City","USA","S"],
+["Q65","Los Angeles","USA","S"],
+["Q1297","Chicago","USA","S"],
+["Q62","San Francisco","USA","S"],
+["Q23768","Las Vegas","USA","S"],
+["Q8652","Miami","USA","S"],
+["Q5083","Seattle","USA","S"],
+["Q100","Boston","USA","S"],
+["Q16555","Houston","USA","S"],
+["Q34404","New Orleans","USA","S"],
+["Q1345","Philadelphia","USA","S"],
+["Q16557","Dallas","USA","S"],
+["Q12439","Detroit","USA","S"],
+["Q49233","Orlando","USA","S"],
+["Q18094","Honolulu","USA","S"],
+["Q16552","San Diego","USA","S"],
+["Q172","Toronto","Kanada","S"],
+["Q24639","Vancouver","Kanada","S"],
+["Q340","Montreal","Kanada","S"],
+["Q8678","Rio de Janeiro","Brasilien","S"],
+["Q174","São Paulo","Brasilien","S"],
+["Q8969","Cancún","Mexiko","S"],
+["Q48278","Medellín","Kolumbien","S"],
+["Q5582862","Cusco","Peru","S"],
+["Q5465","Kapstadt","Südafrika","S"],
+["Q34647","Johannesburg","Südafrika","S"],
+["Q101625","Marrakesch","Marokko","S"],
+["Q7903","Casablanca","Marokko","S"],
+["Q8673","Lagos","Nigeria","S"],
+["Q1218","Jerusalem","Israel / Palästina","S"],
+["Q33935","Tel Aviv","Israel","S"],
+["Q613","Dubai","Vereinigte Arabische Emirate","S"],
+["Q406","Istanbul","Türkei","S"],
+["Q656","Sankt Petersburg","Russland","S"],
+["Q1726","München","Deutschland","S"],
+["Q1794","Frankfurt am Main","Deutschland","S"],
+["Q365","Köln","Deutschland","S"],
+["Q1731","Dresden","Deutschland","S"],
+["Q490","Mailand","Italien","S"],
+["Q2634","Neapel","Italien","S"],
+["Q1492","Barcelona","Spanien","S"],
+["Q8717","Sevilla","Spanien","S"],
+["Q8818","Valencia","Spanien","S"],
+["Q36433","Porto","Portugal","S"],
+["Q23482","Marseille","Frankreich","S"],
+["Q33959","Nizza","Frankreich","S"],
+["Q456","Lyon","Frankreich","S"],
+["Q71","Genf","Schweiz","S"],
+["Q72","Zürich","Schweiz","S"],
+["Q34713","Salzburg","Österreich","S"],
+["Q18125","Manchester","Vereinigtes Königreich","S"],
+["Q24826","Liverpool","Vereinigtes Königreich","S"],
+["Q23436","Edinburgh","Vereinigtes Königreich","S"],
+["Q34370","Rotterdam","Niederlande","S"],
+["Q12892","Antwerpen","Belgien","S"],
+["Q31487","Krakau","Polen","S"],
+["Q1792","Danzig","Polen","S"],
+["Q8686","Shanghai","China","S"],
+["Q8646","Hongkong","China","S"],
+["Q1156","Mumbai","Indien","S"],
+["Q1348","Kolkata","Indien","S"],
+["Q1355","Bengaluru","Indien","S"],
+["Q35765","Osaka","Japan","S"],
+["Q34600","Kyōto","Japan","S"],
+["Q34664","Hiroshima","Japan","S"],
+["Q16520","Busan","Südkorea","S"],
+["Q1854","Ho-Chi-Minh-Stadt","Vietnam","S"],
+["Q34932","Brisbane","Australien","S"],
+["Q3183","Perth","Australien","S"],
+["Q37100","Auckland","Neuseeland","S"],
+["Q15174","Shenzhen","China","S"],
+["Q16572","Guangzhou","China","S"],
+["Q5826","Xi’an","China","S"],
+["Q8660","Karatschi","Pakistan","S"],
+["Q35493","Almaty","Kasachstan","S"],
+["Q5753","Samarkand","Usbekistan","S"],
+["Q1874","Odessa","Ukraine","S"],
+["Q959","Wladiwostok","Russland","S"],
+["Q233588","Chiang Mai","Thailand","S"],
+["Q11506","Denpasar (Bali)","Indonesien","S"],
+["Q1467","Cebu City","Philippinen","S"],
+["Q36947","Salvador da Bahia","Brasilien","S"],
+["Q39450","Anchorage","USA","S"],
+["Q26087","Tromsø","Norwegen","S"],
+["Q26793","Bergen","Norwegen","S"],
+["Q25287","Göteborg","Schweden","S"],
+["Q4191","Luzern","Schweiz","S"],
+["Q1491","La Paz","Bolivien","S"],
+["Q35381","Colombo","Sri Lanka","S"],
+["Q87","Alexandria","Ägypten","S"],
+["Q130514","Luxor","Ägypten","S"],
+["Q5806","Mekka","Saudi-Arabien","S"],
+["Q1055","Hamburg","Deutschland","S"],
+["Q641","Venedig","Italien","S"],
+["Q2044","Florenz","Italien","S"],
+["Q12994","Brügge","Belgien","S"],
+["Q3130","Sydney","Australien","S"],
+["Q3141","Melbourne","Australien","S"],
+["Q14773","Macau","China","S"],
+["Q637555","Montego Bay","Jamaika","S"],
+["Q513","Mount Everest","Nepal / China","W"],
+["Q12501","Chinesische Mauer","China","W"],
+["Q243","Eiffelturm","Frankreich","W"],
+["Q7296","Kilimandscharo","Tansania","W"],
+["Q9141","Taj Mahal","Indien","W"],
+["Q5513","Baikalsee","Russland","W"],
+["Q899","Suezkanal","Ägypten","W"],
+["Q23883","Totes Meer","Jordanien / Israel","W"],
+["Q7350","Panamakanal","Panama","W"],
+["Q9202","Freiheitsstatue","USA","W"],
+["Q7343","Great Barrier Reef","Australien","W"],
+["Q12506","Hagia Sophia","Türkei","W"],
+["Q676203","Machu Picchu","Peru","W"],
+["Q10285","Kolosseum","Italien","W"],
+["Q39231","Fuji","Japan","W"],
+["Q35525","Weißes Haus","USA","W"],
+["Q12495","Burj Khalifa","Vereinigte Arabische Emirate","W"],
+["Q43473","Angkor Wat","Kambodscha","W"],
+["Q39671","Stonehenge","Vereinigtes Königreich","W"],
+["Q524","Vesuv","Italien","W"],
+["Q34221","Niagarafälle","USA / Kanada","W"],
+["Q29466","Kaaba","Saudi-Arabien","W"],
+["Q38095","Galapagosinseln","Ecuador","W"],
+["Q12512","Petersdom","Vatikanstadt","W"],
+["Q35342","Titicacasee","Peru / Bolivien","W"],
+["Q583","Mont Blanc","Frankreich / Italien","W"],
+["Q2981","Notre-Dame de Paris","Frankreich","W"],
+["Q16990","Ätna","Italien","W"],
+["Q9188","Empire State Building","USA","W"],
+["Q1722","Dubrovnik","Kroatien","W"],
+["Q43332","Pompeji","Italien","W"],
+["X-petra","Petra","Jordanien","W"],
+["Q39054","Schiefer Turm von Pisa","Italien","W"],
+["Q43105","Elbrus","Russland","W"],
+["Q72303","Berg Ararat","Türkei","W"],
+["Q44440","Golden Gate Bridge","USA","W"],
+["Q43278","Victoriafälle","Sambia / Simbabwe","W"],
+["Q43512","K2","Pakistan / China","W"],
+["Q48435","Sagrada Família","Spanien","W"],
+["X-grandcanyon","Grand Canyon","USA","W"],
+["Q5859","Chichén Itzá","Mexiko","W"],
+["Q2946","Schloss Versailles","Frankreich","W"],
+["Q80290","Verbotene Stadt","China","W"],
+["Q6582","Carcassonne","Frankreich","W"],
+["Q217265","Kappadokien","Türkei","W"],
+["Q4092","Kap der Guten Hoffnung","Südafrika","W"],
+["Q129072","Persepolis","Iran","W"],
+["Q13616","Matera","Italien","W"],
+["Q133274","Kreml (Moskau)","Russland","W"],
+["Q36332","Iguazú-Wasserfälle","Argentinien / Brasilien","W"],
+["Q45178","Sydney Opera House","Australien","W"],
+["Q47611","Ephesos","Türkei","W"],
+["Q131013","Akropolis","Griechenland","W"],
+["Q20892","Mont-Saint-Michel","Frankreich","W"],
+["Q47476","Alhambra","Spanien","W"],
+["Q83497","Mount Rushmore","USA","W"],
+["Q42182","Buckingham Palace","Vereinigtes Königreich","W"],
+["Q79961","Cristo Redentor","Brasilien","W"],
+["Q134140","Tempel von Abu Simbel","Ägypten","W"],
+["Q33910","Uluru","Australien","W"],
+["Q159621","Annapurna","Nepal","W"],
+["Q4152","Schloss Neuschwanstein","Deutschland","W"],
+["Q80299","Salto Ángel","Venezuela","W"],
+["Q47672","Terrakotta-Armee","China","W"],
+["Q1374","Matterhorn","Schweiz / Italien","W"],
+["Q12508","Pyramiden von Gizeh","Ägypten","W"],
+["Q5933","Westminster Abbey","Vereinigtes Königreich","W"],
+["Q83063","Petronas Towers","Malaysia","W"],
+["X-borobudur","Borobudur","Indonesien","W"],
+["Q377485","Berg Sinai","Ägypten","W"],
+["Q155174","Maracanã","Brasilien","W"],
+["Q129296","Santorin","Griechenland","W"],
+["Q172070","Mount Kenya","Kenia","W"],
+["Q133423","Tal der Könige","Ägypten","W"],
+["Q41225","Big Ben","Vereinigtes Königreich","W"],
+["Q62378","Tower of London","Vereinigtes Königreich","W"],
+["Q160409","Central Park","USA","W"],
+["Q172077","Felsendom","Israel / Palästina","W"],
+["Q190128","Ha-Long-Bucht","Vietnam","W"],
+["Q180422","Goldener Tempel (Amritsar)","Indien","W"],
+["Q15523","Comer See","Italien","W"],
+["Q83125","Tower Bridge","Vereinigtes Königreich","W"],
+["Q4176","Kölner Dom","Deutschland","W"],
+["Q82425","Brandenburger Tor","Deutschland","W"],
+["Q64436","Arc de Triomphe","Frankreich","W"],
+["Q71229","Potala-Palast","China (Tibet)","W"],
+["Q486080","Prophetenmoschee (Medina)","Saudi-Arabien","W"],
+["Q83101","Taipei 101","Taiwan","W"],
+["Q214619","Kleine Meerjungfrau","Dänemark","W"],
+["Q125006","Brooklyn Bridge","USA","W"],
+["Q134821","Klagemauer","Israel / Palästina","W"],
+["Q131633","Hallstatt","Österreich","W"],
+["Q99309","Pantheon (Rom)","Italien","W"],
+["Q134883","CN Tower","Kanada","W"],
+["Q29317","Bagan","Myanmar","W"],
+["Q1283","Dolomiten","Italien","W"],
+["Q129846","Basilius-Kathedrale","Russland","W"],
+["Q172613","Teotihuacán","Mexiko","W"],
+["Q20350","Moai (Osterinsel)","Chile","W"],
+["Q188754","Burg Himeji","Japan","W"],
+["Q18068","Mailänder Dom","Italien","W"],
+["Q160659","London Eye","Vereinigtes Königreich","W"],
+["Q62939","Burj al Arab","Vereinigte Arabische Emirate","W"],
+["Q183113","Bora Bora","Frankreich (Französisch-Polynesien)","W"],
+["Q54109","Kapitol (Washington)","USA","W"],
+["Q48821","Kennedy Space Center","USA","W"],
+["Q11812902","Serengeti","Tansania","W"],
+["Q182147","Winterpalast","Russland","W"],
+["Q3375","Zugspitze","Deutschland","W"],
+["Q45957","Rotes Fort","Indien","W"],
+["Q106187","Giant’s Causeway","Vereinigtes Königreich","W"],
+["Q151897","Reichstagsgebäude","Deutschland","W"],
+["Q181172","Tikal","Guatemala","W"],
+["Q11259","Times Square","USA","W"],
+["Q172822","Hoover Dam","USA","W"],
+["Q213360","Tafelberg","Südafrika","W"],
+["Q57965","Tokyo Skytree","Japan","W"],
+["Q125445","Himmelstempel","China","W"],
+["Q189849","Plitvicer Seen","Kroatien","W"],
+["Q3125051","Meteora-Klöster","Griechenland","W"],
+["Q191739","Dom von Florenz","Italien","W"],
+["Q191763","Itsukushima-Schrein","Japan","W"],
+["Q60967","Mount Kinabalu","Malaysia","W"],
+["X-cordoba","Mezquita von Córdoba","Spanien","W"],
+["Q178114","Washington Monument","USA","W"],
+["Q54495","Sydney Harbour Bridge","Australien","W"],
+["Q5059","Mount Cook","Neuseeland","W"],
+["Q185382","Trevi-Brunnen","Italien","W"],
+["Q152072","Manneken Pis","Belgien","W"],
+["Q179199","Guggenheim-Museum Bilbao","Spanien","W"],
+["Q2620036","Nazca-Linien","Peru","W"],
+["Q650872","Okavangodelta","Botswana","W"],
+["Q275639","Cinque Terre","Italien","W"],
+["Q4520","Nationalpark Komodo","Indonesien","W"],
+["Q36034","Huang Shan","China","W"],
+["Q193369","Prager Burg","Tschechien","W"],
+["Q131330","Schloss Schönbrunn","Österreich","W"],
+["Q522862","Karnak-Tempel","Ägypten","W"],
+["Q272153","Sigiriya","Sri Lanka","W"],
+["Q24451","Kruger-Nationalpark","Südafrika","W"],
+["Q172988","Markusdom","Italien","W"],
+["Q76122","Salar de Uyuni","Bolivien","W"],
+["Q131354","Alcatraz","USA","W"],
+["Q205131","Großer Buddha von Leshan","China","W"],
+["Q204871","Karlsbrücke","Tschechien","W"],
+["Q4132","Sommerpalast (Peking)","China","W"],
+["Q40729","Wadi Rum","Jordanien","W"],
+["Q270983","Kinkaku-ji","Japan","W"],
+["Q28785","Sacré-Cœur","Frankreich","W"],
+["Q188528","Stari most (Mostar)","Bosnien und Herzegowina","W"],
+["X-pamukkale","Pamukkale","Türkei","W"],
+["Q836531","Hawa Mahal","Indien","W"],
+["Q5943","Stephansdom","Österreich","W"],
+["Q192017","Monument Valley","USA","W"],
+["Q189764","Pont du Gard","Frankreich","W"],
+["Q502371","Westsee (Hangzhou)","China","W"],
+["Q212065","Edinburgh Castle","Vereinigtes Königreich","W"],
+["Q193989","Geirangerfjord","Norwegen","W"],
+["Q151356","Berliner Fernsehturm","Deutschland","W"],
+["Q151545","Wartburg","Deutschland","W"],
+["Q212214","Amalfiküste","Italien","W"],
+["Q11819","Parlamentsgebäude Budapest","Ungarn","W"],
+["Q215003","Torre de Belém","Portugal","W"],
+["Q210722","Zuckerhut","Brasilien","W"],
+["Q683632","Große Moschee von Djenné","Mali","W"],
+["Q1373583","Registan","Usbekistan","W"],
+["Q215429","Grand-Place (Brüssel)","Belgien","W"],
+["Q695604","Scheich-Zayid-Moschee","Vereinigte Arabische Emirate","W"],
+["Q940843","Lotustempel","Indien","W"],
+["Q15312","Jungfrau","Schweiz","W"],
+["Q648902","Bleder See","Slowenien","W"],
+["Q212867","Park Güell","Spanien","W"],
+["Q46242","Hofburg (Wien)","Österreich","W"],
+["Q205367","Schloss Chambord","Frankreich","W"],
+["Q41346","Hassan-II.-Moschee","Marokko","W"],
+["Q464535","Shwedagon-Pagode","Myanmar","W"],
+["Q180901","Atomium","Belgien","W"],
+["Q151330","Schloss Sanssouci","Deutschland","W"],
+["Q52505","Rialtobrücke","Italien","W"],
+["Q223207","Oriental Pearl Tower","China","W"],
+["Q208633","Ponte Vecchio","Italien","W"],
+["Q245347","India Gate","Indien","W"],
+["Q207945","Kloster Rila","Bulgarien","W"],
+["Q901646","Torres del Paine","Chile","W"],
+["Q454019","Salzbergwerk Wieliczka","Polen","W"],
+["Q390275","Schloss Bran","Rumänien","W"],
+["Q239477","Cliffs of Moher","Irland","W"],
+["Q157229","Frauenkirche Dresden","Deutschland","W"],
+["Q873769","Großer Palast (Bangkok)","Thailand","W"],
+["Q1258473","Schloss Peterhof","Russland","W"],
+["Q214924","Rheinfall","Schweiz","W"],
+["Q482485","Gyeongbokgung","Südkorea","W"],
+["Q38519","Gullfoss","Island","W"],
+["Q679590","Vulkan Bromo","Indonesien","W"],
+["Q740066","Windmühlen von Kinderdijk","Niederlande","W"],
+["Q5317","Space Needle","USA","W"],
+["Q724970","Wat Arun","Thailand","W"],
+["Q1025100","Ayutthaya","Thailand","W"],
+["Q864862","Gateway of India","Indien","W"],
+["Q2209873","Tigernest (Taktshang)","Bhutan","W"]
+];
+const KAT = { H: 'Hauptstadt', S: 'Stadt', W: 'Wahrzeichen' };
+const SPEICHER = 'globuspocus-bildauswahl';
+const $ = s => document.querySelector(s);
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ohneHtml = t => { const d = document.createElement('div'); d.innerHTML = t || ''; return (d.textContent || '').trim().replace(/\s+/g, ' '); };
+
+// Auswahl: { ID: {datei, url, thumb, autor, lizenz, lizenzUrl, seite} | null (keins passt) }
+let auswahl = {};
+try { auswahl = JSON.parse(localStorage.getItem(SPEICHER)) || {}; } catch (e) {}
+const speichern = () => { try { localStorage.setItem(SPEICHER, JSON.stringify(auswahl)); } catch (e) {} };
+
+let filter = 'alle', liste = [], pos = 0;
+const englisch = {}, p18 = {};   // aus Wikidata: englischer Name und Hauptbild je ID
+const cache = {};                 // Bildvorschläge je ID
+
+const api = (host, p) => fetch(`https://${host}/w/api.php?format=json&origin=*&` + new URLSearchParams(p)).then(r => r.json());
+
+async function ladeWikidata(ids) {
+  const offen = ids.filter(i => i.startsWith('Q') && !(i in englisch));
+  for (let i = 0; i < offen.length; i += 50) {
+    const r = await api('www.wikidata.org', { action: 'wbgetentities', ids: offen.slice(i, i + 50).join('|'), props: 'labels|claims', languages: 'en' });
+    for (const [id, e] of Object.entries(r.entities || {})) {
+      englisch[id] = e.labels && e.labels.en ? e.labels.en.value : null;
+      const c = e.claims && e.claims.P18 && e.claims.P18[0];
+      p18[id] = c && c.mainsnak.datavalue ? c.mainsnak.datavalue.value : null;
+    }
+  }
+}
+
+const unpassend = /\b(map|karte|locator|flag|flagge|coat of arms|wappen|logo|seal|diagram|plan|svg)\b/i;
+function bildInfo(seite) {
+  const ii = seite.imageinfo && seite.imageinfo[0]; if (!ii) return null;
+  const m = ii.extmetadata || {};
+  return { datei: seite.title.replace(/^File:/, ''), url: ii.url, thumb: ii.thumburl, seite: ii.descriptionurl,
+    autor: ohneHtml(m.Artist && m.Artist.value).slice(0, 120), lizenz: m.LicenseShortName ? m.LicenseShortName.value : '', lizenzUrl: m.LicenseUrl ? m.LicenseUrl.value : '' };
+}
+const ii = { prop: 'imageinfo', iiprop: 'url|extmetadata|size', iiurlwidth: 640, iiextmetadatafilter: 'Artist|LicenseShortName|LicenseUrl' };
+
+async function vorschlaege(ort) {
+  if (cache[ort[0]]) return cache[ort[0]];
+  const [id, name, land] = ort;
+  await ladeWikidata([id]);
+  const begriff = englisch[id] || name;
+  const ergebnis = [];
+  if (p18[id]) {
+    const r = await api('commons.wikimedia.org', { action: 'query', titles: 'File:' + p18[id], ...ii });
+    for (const s of Object.values((r.query || {}).pages || {})) { const b = bildInfo(s); if (b) ergebnis.push(b); }
+  }
+  const suche = ort[3] === 'W' ? begriff : begriff + ' landmark';
+  const r = await api('commons.wikimedia.org', { action: 'query', generator: 'search', gsrsearch: suche + ' filetype:bitmap', gsrnamespace: 6, gsrlimit: 14, ...ii });
+  const seiten = Object.values((r.query || {}).pages || {}).sort((a, b) => a.index - b.index);
+  for (const s of seiten) {
+    const b = bildInfo(s); const info = s.imageinfo && s.imageinfo[0];
+    if (!b || unpassend.test(b.datei) || !info || info.width < 600 || ergebnis.some(x => x.datei === b.datei)) continue;
+    ergebnis.push(b); if (ergebnis.length >= 8) break;
+  }
+  cache[id] = ergebnis;
+  return ergebnis;
+}
+
+function baueListe() {
+  liste = ORTE.filter(o => filter === 'alle' ? true : filter === 'offen' ? !(o[0] in auswahl) : o[3] === filter);
+  if (pos >= liste.length) pos = Math.max(0, liste.length - 1);
+}
+
+function zeigeStand() {
+  const fertig = ORTE.filter(o => o[0] in auswahl).length;
+  $('#zaehler').textContent = `${fertig} / ${ORTE.length} erledigt`;
+  $('#fortschritt').style.width = (fertig / ORTE.length * 100) + '%';
+}
+
+async function zeige() {
+  zeigeStand();
+  const ort = liste[pos];
+  if (!ort) { $('#ortname').textContent = 'Alles erledigt'; $('#art').textContent = ''; $('#raster').innerHTML = '<p class="leer">In dieser Ansicht ist nichts mehr offen. Tippe auf „Speichern“.</p>'; return; }
+  $('#art').textContent = `${KAT[ort[3]]} · ${ort[2]} · ${pos + 1} von ${liste.length}`;
+  $('#ortname').textContent = ort[1];
+  $('#raster').innerHTML = '<p class="leer">Bilder werden gesucht …</p>';
+  let bilder = [];
+  try { bilder = await vorschlaege(ort); } catch (e) { $('#raster').innerHTML = '<p class="leer">Wikimedia ist gerade nicht erreichbar. Bitte später noch einmal versuchen.</p>'; return; }
+  if (liste[pos] !== ort) return;   // inzwischen weitergeblättert
+  const gewaehlt = auswahl[ort[0]];
+  $('#raster').innerHTML = bilder.length ? bilder.map((b, i) =>
+    `<button class="bild" data-i="${i}" aria-pressed="${!!gewaehlt && gewaehlt.datei === b.datei}"><img src="${esc(b.thumb)}" alt="Vorschlag ${i + 1}" loading="lazy"><small>${esc(b.autor || 'unbekannt')} · ${esc(b.lizenz)}</small></button>`).join('')
+    : '<p class="leer">Keine passenden Bilder gefunden. Tippe auf „Keins passt“.</p>';
+  $('#raster').querySelectorAll('.bild').forEach(k => k.addEventListener('click', () => {
+    auswahl[ort[0]] = bilder[+k.dataset.i]; speichern(); weiter();
+  }));
+  // nächsten Ort schon vorab laden, damit es flüssig weitergeht
+  if (liste[pos + 1]) vorschlaege(liste[pos + 1]).catch(() => {});
+}
+
+function weiter() { if (filter === 'offen') { baueListe(); } else if (pos < liste.length - 1) pos++; zeige(); window.scrollTo(0, 0); }
+$('#weiter').addEventListener('click', () => { if (pos < liste.length - 1) pos++; zeige(); window.scrollTo(0, 0); });
+$('#zurueck').addEventListener('click', () => { if (pos > 0) pos--; zeige(); window.scrollTo(0, 0); });
+$('#keins').addEventListener('click', () => { const o = liste[pos]; if (!o) return; auswahl[o[0]] = null; speichern(); weiter(); });
+$('#filter').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('#filter').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  filter = b.dataset.k; pos = 0; baueListe(); zeige();
+});
+
+// Speichern: Datei herunterladen oder kopieren
+const export_ = () => JSON.stringify({ erstellt: new Date().toLocaleString('de-DE'), auswahl }, null, 1);
+$('#fertig').addEventListener('click', () => {
+  const ok = Object.values(auswahl).filter(Boolean).length, keins = Object.values(auswahl).filter(v => v === null).length;
+  $('#stand').textContent = `${ok} Bilder ausgewählt, ${keins}× „Keins passt“, ${ORTE.length - ok - keins} noch offen.`;
+  $('#dialog').classList.add('an');
+});
+$('#schliessen').addEventListener('click', () => $('#dialog').classList.remove('an'));
+$('#herunterladen').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([export_()], { type: 'application/json' }));
+  a.download = 'bilder-auswahl.json'; document.body.appendChild(a); a.click(); a.remove();
+});
+$('#kopieren').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(export_()); $('#kopieren').textContent = 'Kopiert ✓'; } catch (e) { $('#kopieren').textContent = 'Kopieren nicht möglich'; }
+});
+
+// Start: zuerst die erste offene Stelle anzeigen
+baueListe();
+const ersteOffene = liste.findIndex(o => !(o[0] in auswahl));
+pos = ersteOffene >= 0 ? ersteOffene : 0;
+zeige();
+}
+</script>
+</body>
+</html>
