@@ -100,8 +100,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 h1{font-size:44px;line-height:1.05;font-weight:800;margin:0;letter-spacing:-.01em}
 h1 span{color:var(--koralle)}
 h2{font-size:32px;line-height:1.05;font-weight:800;margin:0}
-.auswahl{display:flex;justify-content:space-between;align-items:center;gap:12px;background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:14px;padding:10px 6px 10px 14px;margin:0 0 6px;font-weight:500}
-.link{border:0;background:none;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 10px;flex:none}
+.auswahl{margin:12px 0 0;text-align:center;font-size:15px;color:var(--muted)}
+.auswahl span{color:var(--ink);font-weight:500}
 .chips button:disabled{opacity:.45;cursor:default}
 .unter{color:var(--muted);margin:6px 0 18px}
 .gruppe{margin:0 0 14px}
@@ -124,10 +124,10 @@ h2{font-size:32px;line-height:1.05;font-weight:800;margin:0}
   <div class="karte">
     <h1>Geo<span>guesser</span></h1>
     <p class="unter">Prototyp für einen Spieler. Finde den Ort auf der Weltkarte, bevor die Zeit abläuft – je näher, desto mehr Punkte.</p>
-    <div class="auswahl"><span id="zusammenfassung">Gemischt · 10 Runden · 45 s</span><button class="link" id="zuEinstellungen">Ändern</button></div>
     <div class="rekord"><span>Dein Rekord auf diesem Gerät</span><strong id="rekord">noch keiner</strong></div>
     <button class="knopf" id="los" disabled>Karte lädt …</button>
     <button class="knopf zweit" id="einstellungenKnopf">Einstellungen</button>
+    <p class="auswahl">Aktuell: <span id="zusammenfassung">Gemischt · 10 Runden · 45 s</span></p>
     <p class="klein">Profile und Multiplayer folgen in den nächsten Phasen. Kartendaten: Natural Earth.</p>
   </div>
 </section>
@@ -495,7 +495,6 @@ function zeigeZusammenfassung() {
 const oeffneEinstellungen = () => { $('#start').classList.remove('an'); $('#einstellungen').classList.add('an'); };
 const schliesseEinstellungen = () => { $('#einstellungen').classList.remove('an'); $('#start').classList.add('an'); };
 $('#einstellungenKnopf').addEventListener('click', oeffneEinstellungen);
-$('#zuEinstellungen').addEventListener('click', oeffneEinstellungen);
 $('#fertig').addEventListener('click', schliesseEinstellungen);
 ladeEinstellungen(); zeigeZusammenfassung(); zeigeRekord();
 
