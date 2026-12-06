@@ -1025,10 +1025,20 @@ Promise.all([ladeWelt(), kachelnMoeglich]).then(([welt, kacheln]) => {
     // Reihenfolge = Zeichenreihenfolge: Länder, Bundesstaaten, Seen, Flüsse.
     // Mit Geländekarte zeichnen wir nur noch die Grenzen darüber – Wasser und Flüsse sind dann schon im Bild.
     const landFarben = ['--land', '--land2', '--land3', '--land4', '--land5'].map(farbe);
-    L.geoJSON(geo, { ...ohneKlick, style: f => kacheln
+    const grenzen = L.geoJSON(geo, { ...ohneKlick, style: f => kacheln
       ? { color: '#ffffff', weight: 1, opacity: 0.55, fill: false }
       : { color: farbe('--grenze'), weight: 1, fillColor: landFarben[(f.properties || {}).farbe || 0], fillOpacity: 1 } }).addTo(map);
-    if (welt.regionen) L.geoJSON(welt.regionen, { ...ohneKlick, style: { color: kacheln ? '#ffffff' : farbe('--grenze'), opacity: kacheln ? 0.4 : 1, weight: 0.6, dashArray: '3 4', fill: false } }).addTo(map);
+    const regionen = welt.regionen && L.geoJSON(welt.regionen, { ...ohneKlick, style: { color: kacheln ? '#ffffff' : farbe('--grenze'), opacity: kacheln ? 0.4 : 1, weight: 0.6, dashArray: '3 4', fill: false } }).addTo(map);
+    // Die Grenzlinien sind vereinfacht. Auf der Geländekarte passen sie beim starken Hineinzoomen
+    // nicht mehr genau zur Küste – deshalb werden sie dann blasser und verschwinden schließlich.
+    if (kacheln) {
+      const grenzenAnpassen = () => {
+        const z = map.getZoom(), f = z < 6.5 ? 1 : z < 8.5 ? 0.5 : 0;
+        grenzen.setStyle({ opacity: 0.55 * f });
+        if (regionen) regionen.setStyle({ opacity: 0.4 * f });
+      };
+      map.on('zoomend', grenzenAnpassen); grenzenAnpassen();
+    }
     if (welt.seen && !kacheln) L.geoJSON(welt.seen, { ...ohneKlick, style: { color: farbe('--fluss'), weight: 0.6, fillColor: farbe('--see'), fillOpacity: 1 } }).addTo(map);
     if (welt.fluesse && !kacheln) {
       // Flüsse: weit herausgezoomt dünn (sonst wirkt die Karte unruhig), beim Reinzoomen kräftiger
