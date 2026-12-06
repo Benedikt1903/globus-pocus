@@ -201,10 +201,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       </div>
     </div>
     <p class="hinweis" id="hinweis">Tippe auf die Karte, um deinen Pin zu setzen.</p>
+    <div class="mitspieler" id="mitspieler" hidden></div>
     <div class="ergebnis" id="ergebnis" hidden>
       <div><small>Entfernung</small><strong id="entfernung">–</strong></div>
       <div><small>Punkte</small><strong id="rundenpunkte">–</strong></div>
     </div>
+    <ol class="rundenliste" id="rundenliste" hidden></ol>
     <button class="knopf" id="aktion" disabled>Erst Pin setzen</button>
   </div>
 </section>
@@ -245,8 +247,8 @@ h2{font-size:32px;line-height:1.05;font-weight:800;margin:0}
 
 <section class="ebene" id="abbruch" aria-label="Spiel abbrechen">
   <div class="karte">
-    <h2>Spiel abbrechen?</h2>
-    <p class="unter">Die Uhr ist angehalten. Wenn du abbrichst, zählt dieses Spiel nicht.</p>
+    <h2 id="abbruchTitel">Spiel abbrechen?</h2>
+    <p class="unter" id="abbruchText">Die Uhr ist angehalten. Wenn du abbrichst, zählt dieses Spiel nicht.</p>
     <button class="knopf" id="weiterspielen" type="button">Weiterspielen</button>
     <button class="knopf zweit" id="abbrechenJa" type="button">Spiel abbrechen</button>
   </div>
@@ -259,6 +261,7 @@ h2{font-size:32px;line-height:1.05;font-weight:800;margin:0}
     <p class="unter">Finde den Ort auf der Weltkarte, bevor die Zeit abläuft – je näher, desto mehr Punkte.</p>
     <div class="rekord"><span>Dein Rekord auf diesem Gerät</span><strong id="rekord">noch keiner</strong></div>
     <button class="knopf" id="los" disabled>Karte lädt …</button>
+    <button class="knopf zweit" id="freundeKnopf">Mit Freunden spielen</button>
     <button class="knopf zweit" id="einstellungenKnopf">Einstellungen</button>
     <p class="auswahl">Aktuell: <span id="zusammenfassung">Gemischt · 10 Runden · 45 s</span></p>
     <p class="klein">Mit Freunden spielen folgt in der nächsten Phase. Kartendaten: Natural Earth.</p>
@@ -329,6 +332,7 @@ h2{font-size:32px;line-height:1.05;font-weight:800;margin:0}
 <section class="ebene" id="konto" aria-label="Anmelden">
   <div class="karte">
     <h2 id="kontoTitel">Anmelden</h2>
+    <p class="unter" id="kontoAnlass" hidden></p>
     <div class="reiter" role="tablist">
       <button type="button" role="tab" data-modus="anmelden" aria-selected="true">Anmelden</button>
       <button type="button" role="tab" data-modus="anlegen" aria-selected="false">Profil anlegen</button>
@@ -345,6 +349,58 @@ h2{font-size:32px;line-height:1.05;font-weight:800;margin:0}
       <button class="knopf zweit" type="button" id="kontoZurueck">Zurück</button>
     </form>
     <p class="klein" id="kontoHinweis">PIN vergessen? Sag dem Spielleiter Bescheid, er kann sie zurücksetzen.</p>
+  </div>
+</section>
+
+<style>
+/* Mit Freunden spielen: Lobby-Menü, Warteraum, Mitspieler im Spiel */
+.codezeile{display:flex;gap:8px;margin:12px 0 0}
+.codezeile input{flex:1;min-width:0;min-height:52px;border:2px solid var(--linie);border-radius:14px;background:transparent;color:var(--ink);
+  font:700 22px Rubik,system-ui,sans-serif;letter-spacing:.3em;text-transform:uppercase;text-align:center}
+.codezeile input:focus{outline:none;border-color:var(--gold)}
+.codezeile .knopf{width:auto;padding:0 20px}
+.lobbycode{font-size:52px;line-height:1;font-weight:800;letter-spacing:.14em;margin:4px 0 12px}
+.spielerliste,.rundenliste{list-style:none;padding:0;margin:0}
+.spielerliste li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--linie)}
+.spielerliste small{color:var(--muted)}
+.punkt{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--f);flex:none;box-shadow:0 0 0 2px var(--panel),0 0 0 3px var(--linie)}
+.mitspieler{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.mitspieler[hidden],.rundenliste[hidden]{display:none}
+.mitspieler span{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:14px;background:color-mix(in srgb,var(--ink) 6%,transparent);font-size:13px}
+.mitspieler b{color:#1f9d4c}
+.rundenliste{margin:0 0 12px;max-height:24vh;overflow-y:auto}
+.rundenliste li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--linie);font-size:14px}
+.rundenliste span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rundenliste .km{color:var(--muted);font-size:13px;white-space:nowrap}
+.rundenliste .p{font-weight:700;text-align:right;white-space:nowrap;min-width:5.5em}
+.rundenliste .p small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+.pinname{background:var(--panel);color:var(--ink);border:0;border-radius:6px;padding:1px 6px;font:600 12px Rubik,system-ui,sans-serif;box-shadow:0 2px 8px rgb(0 0 0/.25)}
+.pinname::before{display:none}
+</style>
+<section class="ebene" id="lobbymenue" aria-label="Mit Freunden spielen">
+  <div class="karte">
+    <h2>Mit Freunden spielen</h2>
+    <p class="unter">Eröffne eine Lobby und schick deinen Freunden den Link – oder tritt mit einem Code bei.</p>
+    <button class="knopf" id="lobbyNeu" type="button">Lobby eröffnen</button>
+    <div class="codezeile">
+      <input id="lobbyCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Lobby-Code">
+      <button class="knopf" id="lobbyRein" type="button">Beitreten</button>
+    </div>
+    <p class="fehler" id="lobbyFehler" role="alert"></p>
+    <button class="knopf zweit" id="lobbyZurueck" type="button">Zurück</button>
+  </div>
+</section>
+<section class="ebene" id="warteraum" aria-label="Lobby">
+  <div class="karte">
+    <div class="art">Lobby-Code</div>
+    <div class="lobbycode" id="wrCode">––––</div>
+    <button class="knopf zweit" id="wrTeilen" type="button">Einladungslink teilen</button>
+    <div class="gruppe" style="margin-top:16px"><div>Spieler <span id="wrAnzahl"></span></div><ul class="spielerliste" id="wrSpieler"></ul></div>
+    <p class="auswahl">Einstellungen: <span id="wrEinst"></span></p>
+    <p class="hinweis" id="wrWarten" style="text-align:center;margin-top:12px" hidden></p>
+    <button class="knopf" id="wrStart" type="button">Spiel starten</button>
+    <button class="knopf zweit" id="wrEinstKnopf" type="button">Einstellungen ändern</button>
+    <button class="knopf zweit" id="wrVerlassen" type="button">Lobby verlassen</button>
   </div>
 </section>
 
@@ -1148,6 +1204,13 @@ function ladeEinstellungen() {
   }
 }
 // Kurzfassung der Auswahl auf dem Startbildschirm, z. B. "Gemischt · 10 Runden · 45 s · Schwer"
+function zusammenfassungText() {
+  const kat = { alle: 'Gemischt', Hauptstadt: 'Hauptstädte', Stadt: 'Städte', Wahrzeichen: 'Wahrzeichen' }[zustand.kat];
+  const teile = [kat, zustand.runden + ' Runden', zustand.zeit + ' s'];
+  if (karten) teile.push(zustand.stufe === 'leicht' ? 'Leicht' : 'Schwer');
+  if (BILDER) teile.push(zustand.bild === 'an' ? 'mit Bild' : 'ohne Bild');
+  return teile.join(' · ');
+}
 function zeigeZusammenfassung() {
   const kat = { alle: 'Gemischt', Hauptstadt: 'Hauptstädte', Stadt: 'Städte', Wahrzeichen: 'Wahrzeichen' }[zustand.kat];
   const teile = [kat, zustand.runden + ' Runden', zustand.zeit + ' s'];
@@ -1156,7 +1219,11 @@ function zeigeZusammenfassung() {
   $('#zusammenfassung').textContent = teile.join(' · ');
 }
 const oeffneEinstellungen = () => { $('#start').classList.remove('an'); $('#einstellungen').classList.add('an'); };
-const schliesseEinstellungen = () => { $('#einstellungen').classList.remove('an'); $('#start').classList.add('an'); };
+const schliesseEinstellungen = () => {
+  $('#einstellungen').classList.remove('an');
+  if (multi.aktiv) { multiEinstellungenSpeichern(); return; }
+  $('#start').classList.add('an');
+};
 $('#einstellungenKnopf').addEventListener('click', oeffneEinstellungen);
 $('#fertig').addEventListener('click', schliesseEinstellungen);
 ladeEinstellungen(); zeigeZusammenfassung(); zeigeRekord();
@@ -1235,12 +1302,13 @@ function naechsteRunde() {
 }
 
 function tick() {
-  const rest = Math.max(0, zustand.ende - Date.now());
+  // Im Mehrspieler-Modus kann die Runde noch ein paar Sekunden in der Zukunft starten – dann voller Balken
+  const rest = Math.max(0, Math.min(zustand.zeit * 1000, zustand.ende - Date.now()));
   $('#balkenFill').style.width = (rest / (zustand.zeit * 1000) * 100) + '%';
   $('#sek').textContent = Math.ceil(rest / 1000);
   $('#balken').classList.toggle('knapp', rest < 10000);
   $('#hud').classList.toggle('knapp', rest > 0 && rest < 10000);
-  if (rest <= 0) werteAus();
+  if (rest <= 0) multi.aktiv ? multiZeitUm() : werteAus();
 }
 
 // Auf die Karte tippen = Pin setzen oder verschieben
@@ -1257,6 +1325,7 @@ map.on('click', e => {
 });
 
 function werteAus() {
+  if (multi.aktiv) return multiAbgeben();
   if (zustand.phase !== 'raten') return;
   clearInterval(zustand.uhr); zustand.phase = 'aufloesung';
   $('#hud').classList.remove('knapp');
@@ -1325,6 +1394,7 @@ function zaehleHoch(el, ziel) {
 
 function zeigeEnde() {
   zustand.phase = 'ende';
+  $('#nochmal').hidden = false; $('#nochmal').textContent = 'Nochmal spielen'; $('#zumStart').textContent = 'Einstellungen ändern';
   $('#hud').classList.remove('an'); $('#blatt').classList.remove('an');
   const max = zustand.runden * MAX_PUNKTE, schnitt = Math.round(zustand.punkte / zustand.runden);
   $('#gesamt').textContent = zahl(zustand.punkte);
@@ -1338,6 +1408,7 @@ function zeigeEnde() {
 }
 
 $('#aktion').addEventListener('click', () => {
+  if (multi.aktiv) return multiAktion();
   if (zustand.phase === 'raten') werteAus();
   else if (zustand.phase === 'aufloesung') zustand.nr < zustand.runden ? naechsteRunde() : zeigeEnde();
 });
@@ -1359,22 +1430,321 @@ addEventListener('resize', passeNamenAn);
 $('#weltknopf').addEventListener('click', () => startAnsicht(true));
 // Spiel abbrechen: Uhr anhalten und nachfragen
 $('#abbrechen').addEventListener('click', () => {
-  if (zustand.phase === 'raten') { zustand.rest = zustand.ende - Date.now(); clearInterval(zustand.uhr); }
+  // Im Spiel mit Freunden läuft die Uhr für alle weiter – dort heißt es „Lobby verlassen“
+  $('#abbruchTitel').textContent = multi.aktiv ? 'Lobby verlassen?' : 'Spiel abbrechen?';
+  $('#abbruchText').textContent = multi.aktiv ? 'Die anderen spielen ohne dich weiter.' : 'Die Uhr ist angehalten. Wenn du abbrichst, zählt dieses Spiel nicht.';
+  $('#abbrechenJa').textContent = multi.aktiv ? 'Lobby verlassen' : 'Spiel abbrechen';
+  if (!multi.aktiv && zustand.phase === 'raten') { zustand.rest = zustand.ende - Date.now(); clearInterval(zustand.uhr); }
   $('#abbruch').classList.add('an');
 });
 $('#weiterspielen').addEventListener('click', () => {
   $('#abbruch').classList.remove('an');
-  if (zustand.phase === 'raten') { zustand.ende = Date.now() + zustand.rest; clearInterval(zustand.uhr); zustand.uhr = setInterval(tick, 200); tick(); }
+  if (!multi.aktiv && zustand.phase === 'raten') { zustand.ende = Date.now() + zustand.rest; clearInterval(zustand.uhr); zustand.uhr = setInterval(tick, 200); tick(); }
 });
 $('#abbrechenJa').addEventListener('click', () => {
+  if (multi.aktiv) { $('#abbruch').classList.remove('an'); return verlasseLobby(); }
   clearInterval(zustand.uhr); zustand.phase = 'start';
   $('#abbruch').classList.remove('an'); $('#grossbild').hidden = true;
   $('#hud').classList.remove('an'); $('#blatt').classList.remove('an');
   spielLayer.clearLayers(); startAnsicht(); $('#start').classList.add('an');
 });
-$('#nochmal').addEventListener('click', starteSpiel);
-$('#zumStart').addEventListener('click', () => { $('#ende').classList.remove('an'); spielLayer.clearLayers(); startAnsicht(); $('#start').classList.add('an'); });
+$('#nochmal').addEventListener('click', () => multi.aktiv ? multiSpielStarten() : starteSpiel());
+$('#zumStart').addEventListener('click', () => {
+  if (multi.aktiv) return verlasseLobby(); $('#ende').classList.remove('an'); spielLayer.clearLayers(); startAnsicht(); $('#start').classList.add('an'); });
 addEventListener('resize', () => map.invalidateSize());
+
+// ===== 9. Mit Freunden spielen (Lobby) =====
+// Alle Handys einer Lobby hängen live an der Datenbank (Supabase Realtime). Ändert sich etwas
+// (jemand tritt bei, tippt, der Host startet die nächste Runde), laden alle den neuen Stand
+// und zeigen den passenden Bildschirm. Der Server legt die Startzeit jeder Runde fest –
+// so läuft der Countdown auf allen Handys gleich.
+window.GP = window.GP || {};
+const multi = { aktiv: false, id: null, lobby: null, spieler: [], ich: null, kanal: null, versatz: 0, angezeigt: null, tipps: [], beendet: 0 };
+const istHost = () => !!(multi.lobby && multi.lobby.host_id === multi.ich);
+const sb = () => GP.sb && GP.sb();
+const EBENEN = ['start', 'einstellungen', 'ende', 'konto', 'lobbymenue', 'warteraum', 'abbruch'];
+function zeigeEbene(id) { EBENEN.forEach(e => $('#' + e).classList.toggle('an', e === id)); }
+const einstellungenObjekt = () => Object.fromEntries(FELDER.map(f => [f, zustand[f]]));
+const farbNadel = f => L.divIcon({ className: '', iconSize: [30, 42], iconAnchor: [15, 40], html:
+  `<svg class="nadel" width="30" height="42" viewBox="0 0 30 42"><ellipse cx="15" cy="40.5" rx="5" ry="1.6" fill="rgb(0 0 0 / .3)"/><path d="M15 40 C15 40 3 25 3 15 A12 12 0 0 1 27 15 C27 25 15 40 15 40 Z" fill="${f}" stroke="rgb(0 0 0 / .45)" stroke-width="1"/><circle cx="15" cy="15" r="4.6" fill="#fff"/></svg>` });
+const punktHtml = f => `<i class="punkt" style="--f:${/^#[0-9a-f]{6}$/i.test(f) ? f : '#888'}"></i>`;
+const fehlerText = err => {
+  const m = (err && err.message) || '';
+  if (/nicht gefunden/i.test(m)) return 'Diese Lobby gibt es nicht. Stimmt der Code?';
+  if (/läuft schon/i.test(m)) return 'Das Spiel in dieser Lobby läuft schon.';
+  if (/voll/i.test(m)) return 'Die Lobby ist voll (8 Spieler).';
+  if (/fetch|network/i.test(m)) return 'Keine Verbindung – bist du online?';
+  return 'Das hat nicht geklappt (' + (m || 'unbekannter Fehler') + ').';
+};
+
+// --- Lobby-Menü ---
+$('#freundeKnopf').addEventListener('click', () => {
+  if (!sb()) return;
+  if (!GP.profil()) { multi.nachLogin = 'menue'; GP.oeffneKonto('anmelden', 'Für das Spiel mit Freunden brauchst du ein Profil – damit alle sehen, wer wer ist.'); return; }
+  $('#lobbyFehler').textContent = ''; zeigeEbene('lobbymenue');
+});
+$('#lobbyZurueck').addEventListener('click', () => zeigeEbene('start'));
+$('#lobbyCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); });
+$('#lobbyCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('#lobbyRein').click(); });
+$('#lobbyNeu').addEventListener('click', async () => {
+  const k = $('#lobbyNeu'); k.disabled = true; $('#lobbyFehler').textContent = '';
+  const { data: code, error } = await sb().rpc('lobby_erstellen', { e: einstellungenObjekt() });
+  k.disabled = false;
+  if (error) { $('#lobbyFehler').textContent = fehlerText(error); return; }
+  trittBei(code);
+});
+$('#lobbyRein').addEventListener('click', () => {
+  const c = $('#lobbyCode').value;
+  if (c.length !== 4) { $('#lobbyFehler').textContent = 'Der Code hat 4 Buchstaben.'; return; }
+  trittBei(c);
+});
+
+async function trittBei(code) {
+  $('#lobbyFehler').textContent = '';
+  const { data: id, error } = await sb().rpc('lobby_beitreten', { c: code });
+  if (error) { zeigeEbene('lobbymenue'); $('#lobbyFehler').textContent = fehlerText(error); return; }
+  multi.ich = GP.profil() && GP.profil().id;
+  multi.aktiv = true; multi.id = id; multi.angezeigt = null;
+  history.replaceState(null, '', location.pathname + '?lobby=' + code.toUpperCase());
+  // Uhrenvergleich mit dem Server: wie weit geht die Handy-Uhr vor oder nach?
+  const t0 = Date.now(), { data: st } = await sb().rpc('serverzeit'), t1 = Date.now();
+  if (st) multi.versatz = new Date(st).getTime() - (t0 + t1) / 2;
+  if (multi.kanal) sb().removeChannel(multi.kanal);
+  multi.kanal = sb().channel('lobby-' + id)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'lobbies', filter: 'id=eq.' + id }, () => ladeLobby())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'lobby_spieler', filter: 'lobby_id=eq.' + id }, () => ladeLobby())
+    .subscribe(status => { if (status === 'SUBSCRIBED') ladeLobby(); });
+  await ladeLobby();
+}
+
+// Den aktuellen Stand der Lobby laden (bei vielen Änderungen kurz hintereinander nur einmal gleichzeitig)
+let ladeLauf = null;
+async function ladeLobby() {
+  if (!multi.aktiv) return;
+  if (ladeLauf) { ladeLauf.nochmal = true; return; }
+  ladeLauf = { nochmal: false };
+  try {
+    do {
+      ladeLauf.nochmal = false;
+      const [l, s] = await Promise.all([
+        sb().from('lobbies').select('*').eq('id', multi.id).maybeSingle(),
+        sb().from('lobby_spieler').select('profil_id, farbe, punkte, getippt_runde, profiles(name)').eq('lobby_id', multi.id).order('beigetreten')
+      ]);
+      if (!multi.aktiv) return;
+      if (l.error || s.error) continue;
+      if (!l.data) { return lobbyWeg('Diese Lobby gibt es nicht mehr.'); }
+      multi.lobby = l.data;
+      multi.spieler = (s.data || []).map(x => ({ id: x.profil_id, name: (x.profiles && x.profiles.name) || 'Spieler', farbe: x.farbe, punkte: x.punkte, getippt: x.getippt_runde }));
+      if (!multi.spieler.some(x => x.id === multi.ich)) { return lobbyWeg('Du bist nicht mehr in dieser Lobby.'); }
+      await zeigeLobbyStand();
+    } while (ladeLauf && ladeLauf.nochmal);
+  } finally { ladeLauf = null; }
+}
+
+// Je nach Status den passenden Bildschirm zeigen
+async function zeigeLobbyStand() {
+  const l = multi.lobby, schluessel = l.status + ':' + l.runde + ':' + (l.runde_start || '');
+  // Die Einstellungen der Lobby gelten für alle (Kartenansicht, Zeit, Bilder …) – ohne sie auf dem Gerät zu speichern
+  for (const f of FELDER) if (l.einstellungen && l.einstellungen[f] !== undefined) zustand[f] = l.einstellungen[f];
+  waehleKarte();
+  const neu = multi.angezeigt !== schluessel; multi.angezeigt = schluessel;
+  if (l.status === 'warten') zeigeWarteraum();
+  else if (l.status === 'raten') { if (neu) starteMultiRunde(); else zeigeMitspieler(); }
+  else if (l.status === 'aufloesung') { if (neu) await multiAufloesung(); else zeigeRundenliste(); }
+  else if (l.status === 'ende') multiEnde();
+}
+
+function zeigeWarteraum() {
+  clearInterval(zustand.uhr); zustand.phase = 'start';
+  $('#hud').classList.remove('an', 'knapp'); $('#blatt').classList.remove('an');
+  spielLayer.clearLayers(); startAnsicht();
+  if (!$('#einstellungen').classList.contains('an')) zeigeEbene('warteraum');
+  $('#wrCode').textContent = multi.lobby.code;
+  $('#wrAnzahl').textContent = `(${multi.spieler.length}/8)`;
+  $('#wrSpieler').innerHTML = multi.spieler.map(x => `<li>${punktHtml(x.farbe)}<span>${esc(x.name)}${x.id === multi.ich ? ' <small>(du)</small>' : ''}</span>${x.id === multi.lobby.host_id ? '<small style="margin-left:auto">Host</small>' : ''}</li>`).join('');
+  $('#wrEinst').textContent = $('#zusammenfassung').textContent = zusammenfassungText();
+  const host = istHost(), hostName = (multi.spieler.find(x => x.id === multi.lobby.host_id) || {}).name || 'den Host';
+  $('#wrStart').hidden = $('#wrEinstKnopf').hidden = !host;
+  $('#wrWarten').hidden = host;
+  $('#wrWarten').textContent = `Warten, bis ${hostName} das Spiel startet …`;
+}
+
+$('#wrTeilen').addEventListener('click', async () => {
+  const url = location.origin + location.pathname + '?lobby=' + multi.lobby.code;
+  const text = `Spiel mit mir Globus Pocus! Lobby-Code: ${multi.lobby.code}`;
+  try {
+    if (navigator.share) { await navigator.share({ title: 'Globus Pocus', text, url }); return; }
+    await navigator.clipboard.writeText(text + '\n' + url);
+    $('#wrTeilen').textContent = 'Link kopiert ✓'; setTimeout(() => $('#wrTeilen').textContent = 'Einladungslink teilen', 2500);
+  } catch (e) {}
+});
+$('#wrEinstKnopf').addEventListener('click', () => zeigeEbene('einstellungen'));
+async function multiEinstellungenSpeichern() {
+  if (istHost()) await sb().rpc('lobby_einstellungen', { l: multi.id, e: einstellungenObjekt() });
+  zeigeEbene(multi.lobby && multi.lobby.status === 'ende' ? 'ende' : 'warteraum');
+  ladeLobby();
+}
+$('#wrStart').addEventListener('click', multiSpielStarten);
+$('#wrVerlassen').addEventListener('click', verlasseLobby);
+
+// Host lost die Orte aus (wie im Einzelspiel: zuletzt gespielte Orte kommen später dran)
+async function multiSpielStarten() {
+  if (!istHost()) return;
+  const pool = ORTE.filter(o => zustand.kat === 'alle' || o.kategorie === zustand.kat);
+  const zuletzt = new Set(leseZuletzt());
+  const liste = [...mischen(pool.filter(o => !zuletzt.has(o.id))), ...mischen(pool.filter(o => zuletzt.has(o.id)))].slice(0, zustand.runden);
+  merkeZuletzt(liste.map(o => o.id));
+  $('#wrStart').disabled = $('#nochmal').disabled = true;
+  await sb().rpc('lobby_einstellungen', { l: multi.id, e: einstellungenObjekt() });
+  const { error } = await sb().rpc('spiel_starten', { l: multi.id, ortsliste: liste.map(o => o.id) });
+  $('#wrStart').disabled = $('#nochmal').disabled = false;
+  if (error) alert(fehlerText(error));
+}
+
+// --- Eine Runde ---
+const meinePunkte = () => (multi.spieler.find(x => x.id === multi.ich) || {}).punkte || 0;
+function starteMultiRunde() {
+  const l = multi.lobby;
+  zustand.liste = l.orte.map(id => ORTE.find(o => o.id === id) || ORTE[0]);
+  zustand.runden = l.orte.length; zustand.nr = l.runde - 1; zustand.punkte = meinePunkte();
+  multi.beendet = 0; multi.meins = null;
+  zeigeEbene(null);
+  $('#hud').classList.add('an'); $('#blatt').classList.add('an');
+  $('#rundenliste').hidden = true;
+  naechsteRunde();
+  // Der Server bestimmt den Start der Runde – umgerechnet auf die Uhr dieses Handys
+  zustand.ende = new Date(l.runde_start).getTime() - multi.versatz + zustand.zeit * 1000;
+  tick();
+  zeigeMitspieler();
+  // Schon getippt (z. B. nach einem Neuladen der Seite)? Dann nur noch auf die anderen warten
+  const ich = multi.spieler.find(x => x.id === multi.ich);
+  if (ich && ich.getippt >= l.runde) {
+    zustand.phase = 'gewartet';
+    $('#hinweis').textContent = 'Dein Tipp ist abgegeben.';
+    $('#aktion').disabled = true; $('#aktion').textContent = 'Warten auf die anderen …';
+  }
+}
+function zeigeMitspieler() {
+  const r = multi.lobby.runde;
+  $('#mitspieler').hidden = multi.spieler.length < 2;
+  $('#mitspieler').innerHTML = multi.spieler.map(x => `<span>${punktHtml(x.farbe)}${esc(x.name)}${x.getippt >= r ? ' <b>✓</b>' : ''}</span>`).join('');
+  $('#punkteAnzeige').textContent = zahl(meinePunkte()) + ' Pkt';
+}
+// Tipp abschicken: per Knopf, oder automatisch, wenn die Zeit abläuft
+async function multiAbgeben() {
+  if (zustand.phase !== 'raten') return;
+  zustand.phase = 'gewartet';
+  spielLayer.eachLayer(x => x.dragging && x.dragging.disable());
+  const ort = zustand.liste[zustand.nr - 1], ab = zustand.tipp ? zielAbstand(zustand.tipp, ort) : null;
+  const km = ab ? ab.km : null, p = km === null ? 0 : punkteFuer(km);
+  multi.meins = { km, p };
+  $('#hinweis').textContent = 'Dein Tipp ist abgegeben.';
+  $('#aktion').disabled = true; $('#aktion').textContent = 'Warten auf die anderen …';
+  await sb().rpc('tipp_abgeben', { l: multi.id, r: multi.lobby.runde, t_lat: zustand.tipp ? zustand.tipp.lat : null,
+    t_lng: zustand.tipp ? zustand.tipp.lng : null, t_km: km, t_punkte: p });
+}
+// Zeit abgelaufen: eigenen Tipp abschicken und die Runde beim Server beenden (falls jemand offline ist)
+function multiZeitUm() {
+  if (zustand.phase === 'raten') multiAbgeben();
+  const r = multi.lobby && multi.lobby.runde;
+  if (multi.beendet < 2 && multi.lobby && multi.lobby.status === 'raten') {
+    multi.beendet++;
+    setTimeout(() => { if (multi.aktiv && multi.lobby.status === 'raten' && multi.lobby.runde === r) sb().rpc('runde_beenden', { l: multi.id, r }); }, multi.beendet === 1 ? 300 : 6000);
+  }
+}
+function multiAktion() {
+  if (zustand.phase === 'raten') return multiAbgeben();
+  if (zustand.phase === 'aufloesung' && istHost()) { $('#aktion').disabled = true; sb().rpc('naechste_runde', { l: multi.id }); }
+}
+
+// --- Auflösung: alle Pins in den Spielerfarben ---
+async function multiAufloesung() {
+  clearInterval(zustand.uhr); zustand.phase = 'aufloesung';
+  $('#hud').classList.remove('knapp'); $('#grossbild').hidden = true;
+  const l = multi.lobby, ort = zustand.liste[l.runde - 1] || ORTE.find(o => o.id === l.orte[l.runde - 1]);
+  const { data } = await sb().from('tipps').select('profil_id, lat, lng, km, punkte').eq('lobby_id', multi.id).eq('runde', l.runde);
+  if (multi.lobby.status !== 'aufloesung' || multi.lobby.runde !== l.runde) return;
+  multi.tipps = data || [];
+  spielLayer.clearLayers();
+  zeichneZone(ort);
+  const ziel = L.latLng(ort.lat, ort.lng), punkte = [ziel];
+  L.marker(ziel, { icon: zielIcon, interactive: false, zIndexOffset: 1000 }).addTo(spielLayer);
+  for (const t of multi.tipps) {
+    if (t.lat === null || t.lng === null) continue;
+    const sp = multi.spieler.find(x => x.id === t.profil_id) || { name: '?', farbe: '#888888' };
+    const pos = L.latLng(t.lat, t.lng), ab = zielAbstand(pos, ort);
+    L.marker(pos, { icon: farbNadel(sp.farbe), interactive: false, zIndexOffset: t.profil_id === multi.ich ? 500 : 0 }).addTo(spielLayer)
+      .bindTooltip(esc(sp.name), { permanent: true, direction: 'top', offset: [0, -40], className: 'pinname' });
+    if (ab.km > 0) L.polyline([pos, ab.punkt], { color: sp.farbe, weight: 2.5, opacity: .9, dashArray: '6 8', interactive: false }).addTo(spielLayer);
+    punkte.push(pos, ab.punkt);
+  }
+  const ich = multi.tipps.find(t => t.profil_id === multi.ich);
+  $('#art').textContent = ort.kategorie + ' · ' + ort.land;
+  $('#hinweis').hidden = true; $('#mitspieler').hidden = true; $('#ergebnis').hidden = false;
+  $('#entfernung').textContent = !ich || ich.km === null ? 'kein Tipp' : kmText(ich.km);
+  zaehleHoch($('#rundenpunkte'), ich ? ich.punkte : 0);
+  zeigeRundenliste();
+  const oben = $('#hud').offsetHeight + 30, unten = $('#blatt').offsetHeight + 30;
+  map.fitBounds(L.latLngBounds(punkte), { paddingTopLeft: [40, oben], paddingBottomRight: [40, unten], maxZoom: punkte.length > 1 ? 6 : 4, animate: false });
+}
+function zeigeRundenliste() {
+  const tippVon = id => multi.tipps.find(t => t.profil_id === id);
+  const reihe = [...multi.spieler].sort((a, b) => ((tippVon(b.id) || {}).punkte || 0) - ((tippVon(a.id) || {}).punkte || 0));
+  $('#rundenliste').hidden = multi.spieler.length < 2;
+  $('#rundenliste').innerHTML = reihe.map(x => { const t = tippVon(x.id) || {};
+    return `<li>${punktHtml(x.farbe)}<span>${esc(x.name)}</span><span class="km">${t.km === null || t.km === undefined ? 'kein Tipp' : esc(kmText(t.km))}</span><span class="p">+${zahl(t.punkte || 0)}<small>${zahl(x.punkte)} gesamt</small></span></li>`; }).join('');
+  $('#punkteAnzeige').textContent = zahl(meinePunkte()) + ' Pkt';
+  const host = istHost(), letzte = multi.lobby.runde >= multi.lobby.orte.length;
+  const hostName = (multi.spieler.find(x => x.id === multi.lobby.host_id) || {}).name || 'den Host';
+  $('#aktion').disabled = !host;
+  $('#aktion').textContent = host ? (letzte ? 'Zum Endergebnis' : 'Nächste Runde') : `Warten auf ${hostName} …`;
+}
+
+// --- Endergebnis mit Rangliste ---
+function multiEnde() {
+  clearInterval(zustand.uhr); zustand.phase = 'ende';
+  $('#hud').classList.remove('an', 'knapp'); $('#blatt').classList.remove('an');
+  if (!$('#einstellungen').classList.contains('an')) zeigeEbene('ende');
+  const reihe = [...multi.spieler].sort((a, b) => b.punkte - a.punkte), platz = reihe.findIndex(x => x.id === multi.ich) + 1;
+  $('#gesamt').textContent = zahl(meinePunkte());
+  $('#gesamtText').textContent = reihe.length > 1 ? `Platz ${platz} von ${reihe.length} · ${zahl(zustand.runden * MAX_PUNKTE)} Punkte möglich` : `von ${zahl(zustand.runden * MAX_PUNKTE)} möglichen Punkten`;
+  $('#liste').innerHTML = reihe.map((x, i) => `<li><span>${i + 1}</span><span>${punktHtml(x.farbe)} ${esc(x.name)}</span><span class="km"></span><span class="p">${zahl(x.punkte)}</span></li>`).join('');
+  const host = istHost(), hostName = (multi.spieler.find(x => x.id === multi.lobby.host_id) || {}).name || 'der Host';
+  $('#nochmal').hidden = !host; $('#nochmal').textContent = 'Revanche';
+  $('#zumStart').textContent = 'Lobby verlassen';
+  if (!host) $('#gesamtText').textContent += ` · ${hostName} kann eine Revanche starten`;
+}
+
+// --- Lobby verlassen ---
+function lobbyAufraeumen() {
+  if (multi.kanal) sb().removeChannel(multi.kanal);
+  Object.assign(multi, { aktiv: false, id: null, lobby: null, spieler: [], kanal: null, angezeigt: null, tipps: [] });
+  clearInterval(zustand.uhr); zustand.phase = 'start';
+  $('#hud').classList.remove('an', 'knapp'); $('#blatt').classList.remove('an');
+  $('#mitspieler').hidden = $('#rundenliste').hidden = true;
+  spielLayer.clearLayers(); startAnsicht();
+  history.replaceState(null, '', location.pathname);
+  ladeEinstellungen(); waehleKarte(); zeigeZusammenfassung(); zeigeRekord();
+}
+async function verlasseLobby() {
+  const id = multi.id;
+  lobbyAufraeumen(); zeigeEbene('start');
+  if (id) await sb().rpc('lobby_verlassen', { l: id });
+}
+function lobbyWeg(text) { lobbyAufraeumen(); zeigeEbene('lobbymenue'); $('#lobbyFehler').textContent = text; }
+
+// --- Einladungslink (?lobby=CODE) und Anmeldung ---
+const lobbyAusLink = (new URLSearchParams(location.search).get('lobby') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+GP.authBereit = () => {
+  if (lobbyAusLink.length !== 4 || multi.aktiv) return;
+  if (GP.profil()) trittBei(lobbyAusLink);
+  else { multi.nachLogin = lobbyAusLink; GP.oeffneKonto('anmelden', `Du bist zur Lobby ${lobbyAusLink} eingeladen. Melde dich an oder leg dir ein Profil an, dann geht's los.`); }
+};
+GP.nachAnmeldung = () => {
+  const ziel = multi.nachLogin; multi.nachLogin = null;
+  if (ziel === 'menue') { $('#lobbyFehler').textContent = ''; zeigeEbene('lobbymenue'); }
+  else if (ziel) trittBei(ziel);
+};
 }
 </script>
 <script>
@@ -1396,6 +1766,9 @@ let sb = null;          // Verbindung zu Supabase
 let profil = null;      // { name, farbe } des angemeldeten Spielers, sonst null (= Gast)
 let modus = 'anmelden'; // oder 'anlegen'
 let farbe = FARBEN[0];
+// Brücke zum Spiel-Skript (Lobby): Verbindung, eigenes Profil, Anmelde-Bildschirm
+window.GP = window.GP || {};
+GP.sb = () => sb; GP.profil = () => profil; GP.oeffneKonto = (m, anlass) => oeffneKonto(m, anlass);
 
 // Supabase braucht intern eine E-Mail-Adresse. Wir bilden aus dem Namen eine Ersatz-Adresse,
 // z. B. "Benny" → gp1f3a…@spieler.globuspocus.app. Dorthin wird nie eine Mail geschickt.
@@ -1432,13 +1805,14 @@ async function ladeProfil(session) {
   if (!session) { profil = null; zeigeProfil(); return; }
   const meta = session.user.user_metadata || {};
   const { data } = await sb.from('profiles').select('name, farbe').eq('id', session.user.id).maybeSingle();
-  profil = { name: (data && data.name) || meta.name || 'Spieler', farbe: sichereFarbe((data && data.farbe) || meta.farbe) };
+  profil = { id: session.user.id, name: (data && data.name) || meta.name || 'Spieler', farbe: sichereFarbe((data && data.farbe) || meta.farbe) };
   zeigeProfil();
 }
 
 // ----- Anmelde-Bildschirm -----
-function oeffneKonto(m) {
+function oeffneKonto(m, anlass) {
   setzeModus(m || 'anmelden');
+  $('#kontoAnlass').hidden = !anlass; $('#kontoAnlass').textContent = anlass || '';
   $('#kontoForm').reset(); fehler(''); $('#nameStatus').textContent = '';
   $('#start').classList.remove('an'); $('#konto').classList.add('an');
   setTimeout(() => $('#kName').focus(), 50);
@@ -1528,6 +1902,7 @@ $('#kontoForm').addEventListener('submit', async e => {
     if (antwort.error) { fehler(meldung(antwort.error)); return; }
     await ladeProfil(antwort.data.session);
     schliesseKonto();
+    if (window.GP && GP.nachAnmeldung) GP.nachAnmeldung();
   } catch (err) {
     fehler(meldung(err));
   } finally {
@@ -1536,7 +1911,7 @@ $('#kontoForm').addEventListener('submit', async e => {
 });
 
 document.querySelector('.reiter').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setzeModus(b.dataset.modus); });
-$('#kontoZurueck').addEventListener('click', schliesseKonto);
+$('#kontoZurueck').addEventListener('click', () => { schliesseKonto(); if (window.GP && GP.nachLoginAbbrechen) GP.nachLoginAbbrechen(); });
 $('#profil').addEventListener('click', async e => {
   const a = e.target.closest('button') && e.target.closest('button').dataset.aktion;
   if (a === 'anmelden') oeffneKonto('anmelden');
@@ -1556,6 +1931,7 @@ $('#profil').addEventListener('click', async e => {
   zeigeProfil();
   const { data } = await sb.auth.getSession();
   await ladeProfil(data.session);
+  if (window.GP && GP.authBereit) GP.authBereit();
   sb.auth.onAuthStateChange((ereignis, session) => {
     if (ereignis === 'SIGNED_OUT') { profil = null; zeigeProfil(); }
   });
