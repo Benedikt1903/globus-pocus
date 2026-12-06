@@ -2,7 +2,7 @@
 
 Ein Geo-Ratespiel fürs Handy: Ein Ort wird genannt, du setzt einen Pin auf der Weltkarte, und je näher du dran bist, desto mehr Punkte bekommst du.
 
-Aktueller Stand: Prototyp für einen Spieler (Phase 1). Profile, Lobby und Multiplayer folgen.
+Aktueller Stand: Einzelspieler mit Profilen (Name + PIN über Supabase, Phase 2). Lobby und Multiplayer folgen.
 
 ## Spielen
 
