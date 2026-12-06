@@ -658,6 +658,20 @@ async function vorschlaege(ort) {
     }
     if (ergebnis.length >= max) break;
   }
+  // Nachsuche: zusätzlich Openverse durchsuchen (freie Fotos u. a. von Flickr, nur Lizenzen,
+  // die auch eine spätere kommerzielle Nutzung erlauben – also ohne „NC“)
+  if (NACHSUCHE[id]) {
+    for (const suche of begriffe) {
+      try {
+        const r = await fetch('https://api.openverse.org/v1/images/?' + new URLSearchParams({ q: suche, page_size: 8, license_type: 'commercial', excluded_source: 'wikimedia', mature: 'false' })).then(x => x.json());
+        for (const x of r.results || []) {
+          if (!x.url || (x.width && x.width < 600) || ergebnis.some(e => e.url === x.url)) continue;
+          const lizenz = x.license === 'cc0' ? 'CC0' : x.license === 'pdm' ? 'Public domain' : `CC ${x.license.toUpperCase()} ${x.license_version || ''}`.trim();
+          ergebnis.push({ datei: x.title || 'Foto', url: x.url, thumb: x.url, seite: x.foreign_landing_url || x.url, autor: (x.creator || '').slice(0, 120), lizenz, lizenzUrl: x.license_url || '', quelle: x.provider || 'openverse' });
+        }
+      } catch (e) {}
+    }
+  }
   cache[id] = ergebnis;
   return ergebnis;
 }
@@ -685,7 +699,7 @@ async function zeige() {
   if (liste[pos] !== ort) return;   // inzwischen weitergeblättert
   const gewaehlt = auswahl[ort[0]];
   $('#raster').innerHTML = bilder.length ? bilder.map((b, i) =>
-    `<button class="bild" data-i="${i}" aria-pressed="${!!gewaehlt && gewaehlt.datei === b.datei}"><img src="${esc(b.thumb)}" alt="Vorschlag ${i + 1}" loading="lazy"><small>${esc(b.autor || 'unbekannt')} · ${esc(b.lizenz)}</small></button>`).join('')
+    `<button class="bild" data-i="${i}" aria-pressed="${!!gewaehlt && gewaehlt.datei === b.datei}"><img src="${esc(b.thumb)}" alt="Vorschlag ${i + 1}" loading="lazy"><small>${esc(b.autor || 'unbekannt')} · ${esc(b.lizenz)}${b.quelle ? ' · ' + esc(b.quelle) : ''}</small></button>`).join('')
     : '<p class="leer">Keine passenden Bilder gefunden. Tippe auf „Keins passt“.</p>';
   $('#raster').querySelectorAll('.bild').forEach(k => k.addEventListener('click', () => {
     auswahl[ort[0]] = bilder[+k.dataset.i]; speichern(); weiter();
