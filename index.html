@@ -6,24 +6,28 @@
 <title>Globus Pocus</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-/* VOICE: Spieleabend unter Freunden – schnell, klar, ein bisschen Wettkampf.
-   IDEA: Ein Globus-Spielbrett: die Weltkarte füllt den ganzen Bildschirm, alles andere schwebt darüber.
-   PICTURE: Die Karte selbst – tiefes Meer, sandfarbene Kontinente, korallenroter Pin, goldenes Ziel.
-   COLOUR and TYPE: Meerblau dominiert, Sand als Stütze, Gold für Ziel und Haupt-Knopf; Rubik.
-   LAYOUT: Vollbild-Karte, oben schmale Anzeige (Runde, Zeit, Punkte), unten ein Blatt mit Aufgabe und Knopf. */
-:root{color-scheme:light dark;
-  --ocean:light-dark(#2a6f97,#0b2233);--see:light-dark(#2a6f97,#0b2233);--fluss:light-dark(#3f86b5,#3d7fae);--netz:light-dark(rgb(20 33 43/.16),rgb(238 243 246/.16));--land:light-dark(#f4e9d0,#2b4659);--land2:light-dark(#ecdfc0,#33536a);--land3:light-dark(#f8f0de,#27404f);--land4:light-dark(#e6d6b2,#2f4c5c);--land5:light-dark(#f0e4c8,#38566b);--grenze:light-dark(#a88d5c,#7f9db3);
-  --panel:light-dark(#ffffff,#13293a);--ink:light-dark(#14212b,#eef3f6);--muted:light-dark(#566673,#a3b5c2);
-  --linie:light-dark(#e3e8ec,#24425a);--gold:#ffc93c;--koralle:#ff5a4e;--schatten:0 10px 30px rgb(5 20 35/.28)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* STIL „Quizshow in Expedition-Farben“ (Design-Vorschlag D, Dezember 2026)
+   FORM: Spielshow – dicke 3D-Knöpfe, Schrift Lilita One für Titel/Knöpfe/Zahlen, Nunito für Text.
+   FARBE: Petrol (Meer), Pergament (Blätter und Menüs), Senfgelb (Hauptknopf, Punkte), Terrakotta (Akzent, Countdown).
+   LAYOUT: Vollbild-Karte im Spiel mit schwebenden Kapseln oben und einem Pergament-Blatt unten;
+   Menüs (Start, Einstellungen, Lobby …) liegen bildschirmfüllend auf Pergament mit Lichtstrahlen. */
+:root{color-scheme:light;
+  --ocean:#0f5a66;--see:#0f5a66;--fluss:#3f8f99;--netz:rgb(43 33 23/.16);--land:#f4e9d0;--land2:#ecdfc0;--land3:#f8f0de;--land4:#e6d6b2;--land5:#f0e4c8;--grenze:#a88d5c;
+  /* Grundfarben des Stils */
+  --petrol:#0f5a66;--petrol-dunkel:#0a3d46;--petrol-tief:#072c33;
+  --pergament:#fbf3e2;--pergament2:#f1e3c3;--pergament-rand:#d8c7a3;
+  --senf:#e9a93b;--senf-schatten:#a8721a;--terrakotta:#c4482a;--terrakotta-schatten:#8a2c16;
+  --panel:var(--pergament);--ink:#2b2117;--muted:#6b5a44;--linie:#e2d2ae;
+  --gold:var(--senf);--koralle:var(--terrakotta);--schatten:0 10px 30px rgb(7 44 51/.3);
+  --titel:'Lilita One',Nunito,system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--ocean);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden}
+body{margin:0;background:var(--ocean);color:var(--ink);font:500 16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:focus-visible{outline:3px solid var(--terrakotta);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -34,21 +38,21 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
    Grundzustand = Endbild. Die Animationen starten jeweils vom Anfangsbild (fill-mode both) –
    bei "Bewegung reduzieren" laufen keine Animationen und man sieht direkt das Endbild. */
 .intro{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;
-  background:radial-gradient(circle at 50% 45%,#16344a,#06141f 75%);transition:opacity .4s;cursor:pointer;overflow:hidden}
+  background:repeating-conic-gradient(from 0deg at 50% 42%,rgb(251 243 226/.05) 0 10deg,transparent 10deg 20deg),radial-gradient(circle at 50% 42%,#177180,#072c33 78%);transition:opacity .4s;cursor:pointer;overflow:hidden}
 .intro.weg{opacity:0;pointer-events:none}
 .intro-buehne{position:relative;width:min(94vw,860px)}
 .intro-karte{display:block;width:100%;height:auto;overflow:visible;opacity:.35;animation:introDimmen .7s 3.6s both}
-.intro-land{fill:#f4e9d0;stroke:#f4e9d0;stroke-width:.6;stroke-linejoin:round;stroke-dasharray:var(--l,2000);stroke-dashoffset:0;fill-opacity:1;
+.intro-land{fill:#f1e3c3;stroke:#f1e3c3;stroke-width:.6;stroke-linejoin:round;stroke-dasharray:var(--l,2000);stroke-dashoffset:0;fill-opacity:1;
   animation:introZeichnen 1.7s ease-in-out both,introFuellen .9s 1.1s both}
 .intro-linie{fill:none;stroke:#fff;stroke-width:1.2;stroke-dasharray:3 3.5;stroke-linecap:round;opacity:0;animation:introLinieWeg .5s 3.6s both}
 .intro-maske{transform-box:fill-box;transform-origin:left center;animation:introZiehen .9s 2.7s ease-out both}
 .intro-pin{animation:introFallen .45s 1.8s cubic-bezier(.3,1.6,.6,1) both}
 .intro-pin.p2{animation-delay:2.25s}
 .intro-titel{position:absolute;left:50%;top:17%;transform:translate(-50%,-50%);white-space:nowrap;
-  font:800 clamp(40px,11vw,76px)/1 Rubik,system-ui,sans-serif;letter-spacing:-.01em;color:#fff;text-shadow:0 4px 24px rgb(0 0 0/.45);
+  font:400 clamp(44px,12vw,84px)/1 var(--titel);letter-spacing:.02em;text-transform:uppercase;color:var(--pergament);text-shadow:0 5px 0 var(--terrakotta),0 10px 0 var(--petrol-tief);
   animation:introAuftauchen .75s 3.55s cubic-bezier(.2,1.4,.5,1) both}
-.intro-titel span{color:var(--koralle)}
-.intro-tipp{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);text-align:center;color:rgb(255 255 255/.55);font:500 13px Rubik,system-ui,sans-serif;animation:introEinblenden .5s .6s both}
+.intro-titel span{color:var(--senf);text-shadow:0 5px 0 var(--terrakotta-schatten),0 10px 0 var(--petrol-tief)}
+.intro-tipp{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);text-align:center;color:rgb(251 243 226/.6);font:700 13px Nunito,system-ui,sans-serif;animation:introEinblenden .5s .6s both}
 @keyframes introZeichnen{from{stroke-dashoffset:var(--l,2000)}}
 @keyframes introFuellen{from{fill-opacity:0}}
 @keyframes introFallen{from{transform:translateY(-14px);opacity:0}}
@@ -98,7 +102,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 /* Die Karte liegt im Hintergrund und füllt alles */
 #map{position:fixed;inset:0;background:var(--ocean);z-index:0}
 .leaflet-container{background:var(--ocean);font:inherit;cursor:crosshair}
-.leaflet-top{top:calc(env(safe-area-inset-top) + 56px)}
+.leaflet-top{top:calc(env(safe-area-inset-top) + 112px)}
 .leaflet-control-attribution{font-size:10px}
 .relief{mix-blend-mode:multiply}
 .leaflet-marker-draggable{cursor:grab}
@@ -119,25 +123,29 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 </svg>
 
 <style>
-/* Obere Anzeige während des Spiels */
-.hud{position:fixed;left:0;right:0;top:0;z-index:500;display:none;align-items:center;gap:12px;
-  padding:calc(env(safe-area-inset-top) + 10px) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));
-  background:linear-gradient(var(--panel),color-mix(in srgb,var(--panel) 88%,transparent));box-shadow:var(--schatten)}
-.hud.an{display:flex}
-.hud b{font-weight:700;white-space:nowrap}
-.zeit{flex:1;display:flex;align-items:center;gap:8px}
-.balken{flex:1;height:10px;border-radius:5px;background:var(--linie);overflow:hidden}
-.balken i{display:block;height:100%;width:100%;background:var(--gold);border-radius:5px;transition:width .2s linear}
-.balken.knapp i{background:var(--koralle)}
+/* Obere Anzeige während des Spiels: schwebende Kapseln über der Karte.
+   Zeile 1: Abbrechen, Runde, Punkte. Zeile 2: Zeitbalken mit Sekunden-Kapsel. */
+.hud{position:fixed;left:0;right:0;top:0;z-index:500;display:none;grid-template-columns:auto auto 1fr auto;gap:8px;align-items:center;
+  padding:calc(env(safe-area-inset-top) + 12px) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
+.hud.an{display:grid}
+.hud>*{pointer-events:auto}
+.hud b{grid-row:1;font:400 16px/1 var(--titel);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;border-radius:999px;padding:11px 14px}
+#rundeAnzeige{grid-column:2;background:var(--petrol-dunkel);color:var(--pergament);box-shadow:0 3px 0 var(--petrol-tief)}
+#punkteAnzeige{grid-column:4;background:var(--senf);color:var(--ink);box-shadow:0 3px 0 var(--senf-schatten)}
+.zeit{grid-row:2;grid-column:1/-1;display:flex;align-items:center;gap:8px;background:var(--petrol-dunkel);border-radius:999px;padding:5px 5px 5px 14px;box-shadow:0 3px 0 var(--petrol-tief)}
+.balken{flex:1;height:12px;border-radius:6px;background:rgb(251 243 226/.18);overflow:hidden}
+.balken i{display:block;height:100%;width:100%;background:var(--senf);border-radius:6px;transition:width .2s linear}
+.balken.knapp i{background:var(--terrakotta)}
+.sek{min-width:58px;text-align:center;border-radius:999px;padding:5px 10px;background:var(--senf);color:var(--ink);font:400 17px/1 var(--titel);font-variant-numeric:tabular-nums}
+.sek::after{content:" s"}
 /* Letzte 10 Sekunden: Zeitbalken und Sekunden blinken rot – einmal pro Sekunde, im Takt des Countdowns */
-.hud.knapp .sek{color:var(--koralle)}
+.hud.knapp .sek{background:var(--terrakotta);color:#fff}
 .hud.knapp .sek,.hud.knapp .balken{animation:blinken 1s step-end infinite}
 @keyframes blinken{50%{opacity:.25}}
-.sek{font-variant-numeric:tabular-nums;width:2.6em;text-align:right;font-weight:700}
-.hudknopf{flex:none;width:38px;height:38px;margin-left:-6px;border:0;border-radius:19px;background:color-mix(in srgb,var(--ink) 8%,transparent);font-size:17px;line-height:1}
+.hudknopf{grid-row:1;grid-column:1;width:44px;height:44px;border:0;border-radius:50%;background:var(--petrol-dunkel);color:var(--pergament);font-size:17px;font-weight:800;line-height:1;box-shadow:0 3px 0 var(--petrol-tief)}
 /* Globus-Knopf links unter der Anzeige: ein Tipp zeigt wieder die ganze Welt */
-.weltknopf{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 68px);z-index:500;display:none;
-  width:46px;height:46px;border:0;border-radius:23px;background:var(--panel);color:var(--ink);box-shadow:var(--schatten);place-items:center}
+.weltknopf{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 124px);z-index:500;display:none;
+  width:46px;height:46px;border:0;border-radius:50%;background:var(--petrol-dunkel);color:var(--pergament);box-shadow:0 3px 0 var(--petrol-tief);place-items:center}
 .hud.an ~ .weltknopf{display:grid}
 </style>
 <header class="hud" id="hud">
@@ -153,33 +161,43 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
 <style>
 /* Unteres Blatt: Aufgabe, Auflösung und Knopf */
-.blatt{position:fixed;left:0;right:0;bottom:0;z-index:500;display:none;background:var(--panel);border-radius:22px 22px 0 0;
-  box-shadow:var(--schatten);padding:16px max(18px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 16px) max(18px,env(safe-area-inset-left))}
+.blatt{position:fixed;left:0;right:0;bottom:0;z-index:500;display:none;background:var(--pergament);border-radius:28px 28px 0 0;
+  box-shadow:0 -12px 30px rgb(7 44 51/.3);padding:10px max(18px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 18px) max(18px,env(safe-area-inset-left))}
+.blatt::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--pergament-rand);margin:0 auto 12px}
 .blatt.an{display:block;animation:hoch .25s ease-out}
 @keyframes hoch{from{transform:translateY(30px);opacity:.4}}
 .innen{max-width:560px;margin:0 auto}
-.art{font-size:13px;font-weight:500;color:var(--muted)}
-.ortname{font-size:clamp(24px,6.5vw,36px);line-height:1.08;font-weight:800;margin:2px 0 4px;text-wrap:balance;hyphens:manual}
-.hinweis{color:var(--muted);font-size:15px;margin:0 0 12px}
-.ergebnis{display:flex;gap:10px;margin:8px 0 14px}
+.art{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--terrakotta)}
+.ortname{font:400 clamp(24px,6.8vw,36px)/1.06 var(--titel);color:var(--petrol);margin:2px 0 4px;text-wrap:balance;hyphens:manual}
+.hinweis{color:#5b4c3a;background:var(--pergament2);border-radius:14px;padding:10px 14px;font-size:14px;font-weight:800;margin:0 0 12px}
+.hinweis:empty{display:none}
+.ergebnis{display:flex;margin:6px 0 14px;background:var(--petrol);color:var(--pergament);border-radius:18px;box-shadow:0 5px 0 var(--petrol-tief)}
 .ergebnis[hidden]{display:none}
-.ergebnis div{flex:1;background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:14px;padding:10px 12px}
-.ergebnis small{display:block;color:var(--muted);font-size:13px}
-.ergebnis strong{font-size:22px;font-weight:800;white-space:nowrap}
-.knopf{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--gold);color:#14212b;font-size:17px;font-weight:700}
-.knopf:disabled{background:var(--linie);color:var(--muted);cursor:default}
-.knopf.zweit{background:transparent;border:2px solid var(--linie);color:var(--ink);margin-top:10px}
+.ergebnis div{flex:1;padding:10px 16px}
+.ergebnis div+div{border-left:2px dashed rgb(251 243 226/.25)}
+.ergebnis small{display:block;color:#cfe3e0;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.ergebnis strong{font:400 26px/1.1 var(--titel);white-space:nowrap}
+#rundenpunkte{color:var(--senf)}
+/* Knöpfe: dicker 3D-Rand unten, beim Drücken sinkt der Knopf ein */
+.knopf{width:100%;min-height:58px;border:0;border-radius:18px;background:var(--senf);color:var(--ink);font:400 21px/1.1 var(--titel);letter-spacing:.03em;text-transform:uppercase;
+  box-shadow:0 6px 0 var(--senf-schatten);margin-bottom:6px;transition:transform .08s,box-shadow .08s}
+.knopf:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 var(--senf-schatten)}
+.knopf.rot{background:var(--terrakotta);color:#fff;box-shadow:0 6px 0 var(--terrakotta-schatten)}
+.knopf.rot:active:not(:disabled){box-shadow:0 2px 0 var(--terrakotta-schatten)}
+.knopf:disabled{background:var(--pergament2);color:var(--muted);box-shadow:0 6px 0 var(--pergament-rand);cursor:default}
+.knopf.zweit{min-height:50px;background:transparent;border:2px solid rgb(43 33 23/.3);color:var(--ink);font:800 16px Nunito,system-ui,sans-serif;letter-spacing:0;text-transform:none;box-shadow:none;margin-top:10px;margin-bottom:0}
+.knopf.zweit:active{transform:none}
 </style>
 <style>
 /* Bild zum Ort: kleines Vorschaubild neben dem Namen, damit die Karte Platz hat.
    Antippen öffnet die Großansicht über dem ganzen Bildschirm. */
 .kopf{display:flex;gap:12px;align-items:center;margin-bottom:8px}
 .texte{flex:1;min-width:0}
-.ortbild{flex:none;position:relative;width:clamp(88px,26vw,150px);aspect-ratio:4/3;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--linie);cursor:zoom-in}
+.ortbild{flex:none;position:relative;width:clamp(92px,26vw,150px);aspect-ratio:4/3;padding:0;border:4px solid #fff;border-radius:12px;overflow:hidden;background:var(--pergament2);cursor:zoom-in;box-shadow:0 3px 8px rgb(0 0 0/.22);transform:rotate(-3deg);margin:4px 2px}
 .ortbild[hidden]{display:none}
 .ortbild img{display:block;width:100%;height:100%;object-fit:cover}
 .lupe{position:absolute;right:4px;bottom:4px;width:22px;height:22px;border-radius:6px;background:rgb(0 0 0/.55);color:#fff;display:grid;place-items:center}
-.quelle{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quelle{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .quelle a{color:inherit}
 .grossbild{position:fixed;inset:0;z-index:950;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgb(3 12 20/.93);
   padding:calc(env(safe-area-inset-top) + 64px) 12px calc(env(safe-area-inset-bottom) + 20px);cursor:zoom-out}
@@ -212,33 +230,52 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 </section>
 
 <style>
-/* Startbildschirm und Endergebnis schweben als Karte über der abgedunkelten Weltkarte */
+/* Menüs (Start, Einstellungen, Lobby, Ende, Konto) liegen bildschirmfüllend auf Pergament mit Lichtstrahlen („voll“).
+   Kurze Rückfragen im Spiel (Abbrechen) schweben dagegen als Karte über der abgedunkelten Weltkarte. */
 .ebene{position:fixed;inset:0;z-index:800;display:none;align-items:center;justify-content:center;overflow-y:auto;
-  padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 20px);background:rgb(6 22 36/.55)}
+  padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 22px);background:rgb(7 44 51/.6)}
 .ebene.an{display:flex}
-.karte{width:100%;max-width:460px;background:var(--panel);border-radius:24px;padding:24px 22px;box-shadow:var(--schatten);margin:auto}
-h1{font-size:44px;line-height:1.05;font-weight:800;margin:0;letter-spacing:-.01em}
-h1 span{color:var(--koralle)}
-h2{font-size:32px;line-height:1.05;font-weight:800;margin:0}
+.ebene.voll{background:repeating-conic-gradient(from 0deg at 50% 24%,rgb(15 90 102/.055) 0 10deg,transparent 10deg 20deg),radial-gradient(circle at 50% 24%,#fffaf0,var(--pergament2) 78%)}
+.karte{width:100%;max-width:460px;background:var(--pergament);border-radius:26px;padding:24px 22px;box-shadow:0 8px 0 var(--petrol-tief),var(--schatten);margin:auto}
+.voll .karte{background:none;box-shadow:none;padding:4px 2px}
+h1,h2{font-family:var(--titel);font-weight:400;text-transform:uppercase;letter-spacing:.02em;color:var(--petrol);margin:0}
+h1{font-size:44px;line-height:1}
+h2{font-size:32px;line-height:1.05}
+h1 span{color:var(--terrakotta)}
 .auswahl{margin:12px 0 0;text-align:center;font-size:15px;color:var(--muted)}
-.auswahl span{color:var(--ink);font-weight:500}
+.auswahl span{color:var(--ink);font-weight:800}
 .chips button:disabled{opacity:.45;cursor:default}
-.unter{color:var(--muted);margin:6px 0 18px}
-.gruppe{margin:0 0 14px}
-.gruppe>div:first-child{font-size:13px;font-weight:500;color:var(--muted);margin-bottom:6px}
+.unter{color:var(--muted);margin:6px 0 18px;font-weight:700}
+.gruppe{margin:0 0 16px}
+.gruppe>div:first-child{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--linie);background:transparent;font-weight:500}
-.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.chips button{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--pergament-rand);background:#fffaf0;font-weight:800}
+.chips button[aria-pressed=true]{background:var(--petrol);border-color:var(--petrol);color:var(--pergament);box-shadow:0 3px 0 var(--petrol-tief)}
 .rekord{display:flex;justify-content:space-between;gap:12px;padding:12px 0;margin:4px 0 16px;border-top:1px solid var(--linie);border-bottom:1px solid var(--linie)}
 .rekord strong{white-space:nowrap}
 .klein{font-size:13px;color:var(--muted);margin:14px 0 0}
-.gesamt{font-size:clamp(44px,13vw,60px);font-weight:800;line-height:1;margin:8px 0 2px;font-variant-numeric:tabular-nums}
-.liste{list-style:none;padding:0;margin:16px 0;max-height:38vh;overflow-y:auto}
-.liste li{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto auto;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--linie);font-size:15px}
-.liste li span:first-child{color:var(--muted);font-variant-numeric:tabular-nums}
+.mitte{text-align:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.gesamt{font:400 clamp(56px,16vw,76px)/1 var(--titel);color:var(--terrakotta);text-shadow:0 5px 0 var(--ink);margin:10px 0 8px;font-variant-numeric:tabular-nums}
+.liste{list-style:none;padding:0;margin:16px 0;max-height:38vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.liste li{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 12px;border-radius:14px;background:#fffaf0;box-shadow:0 2px 0 var(--pergament-rand);font-size:15px;font-weight:700}
+.liste li span:first-child{color:var(--muted);font-family:var(--titel);font-variant-numeric:tabular-nums}
 .liste .km{color:var(--muted);white-space:nowrap;font-size:13px}
-.liste .p{font-weight:700;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;min-width:3.6em}
-.neu{display:inline-block;background:var(--gold);color:#14212b;border-radius:10px;padding:2px 10px;font-weight:700;font-size:14px}
+.liste .p{font:400 18px var(--titel);color:var(--petrol);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;min-width:3.6em}
+.neu{display:inline-block;background:var(--senf);color:var(--ink);border-radius:999px;padding:3px 12px;font:400 15px var(--titel);letter-spacing:.03em;text-transform:uppercase;box-shadow:0 3px 0 var(--senf-schatten)}
+/* Startbildschirm */
+.startkarte{display:flex;flex-direction:column;align-self:stretch;justify-content:space-between;gap:4px}
+.startkopf{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rekordpille{display:flex;align-items:center;gap:6px;flex:none;background:var(--senf);color:var(--ink);border-radius:999px;padding:8px 13px;font-size:14px;font-weight:900;white-space:nowrap;box-shadow:0 3px 0 var(--senf-schatten)}
+.startbild{position:relative;margin:14px -14px 0}
+.startbild svg{display:block;width:100%;height:auto}
+.stempel{position:absolute;right:16px;top:-6px;width:74px;height:74px;border-radius:50%;border:3px solid var(--terrakotta);outline:1.5px solid var(--terrakotta);outline-offset:3px;
+  display:grid;place-items:center;text-align:center;color:var(--terrakotta);font:400 15px/1 var(--titel);text-transform:uppercase;transform:rotate(-12deg)}
+.logo{font-size:clamp(54px,17vw,70px);line-height:.92;text-align:center;margin:10px 0 0;text-shadow:0 5px 0 var(--terrakotta),0 10px 0 var(--ink)}
+.logo span{text-shadow:0 5px 0 var(--ink)}
+.startkarte .unter{margin:20px 18px 20px;font-size:16px;line-height:1.4}
+.startknoepfe{display:flex;flex-direction:column;gap:8px}
+.startknoepfe .knopf.zweit{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px}
 </style>
 <div class="grossbild" id="grossbild" hidden role="dialog" aria-label="Bild in groß">
   <button class="zu" type="button" aria-label="Schließen">✕</button>
@@ -254,21 +291,28 @@ h2{font-size:32px;line-height:1.05;font-weight:800;margin:0}
   </div>
 </section>
 
-<section class="ebene an" id="start">
-  <div class="karte">
-    <h1>Globus <span>Pocus</span></h1>
-    <div class="profil" id="profil" hidden></div>
-    <p class="unter">Finde den Ort auf der Weltkarte, bevor die Zeit abläuft – je näher, desto mehr Punkte.</p>
-    <div class="rekord"><span>Dein Rekord auf diesem Gerät</span><strong id="rekord">noch keiner</strong></div>
-    <button class="knopf" id="los" disabled>Karte lädt …</button>
-    <button class="knopf zweit" id="freundeKnopf">Mit Freunden spielen</button>
-    <button class="knopf zweit" id="einstellungenKnopf">Einstellungen</button>
-    <p class="auswahl">Aktuell: <span id="zusammenfassung">Gemischt · 10 Runden · 45 s</span></p>
-    <p class="klein">Mit Freunden spielen folgt in der nächsten Phase. Kartendaten: Natural Earth.</p>
+<section class="ebene voll an" id="start">
+  <div class="karte startkarte">
+    <div class="startkopf">
+      <div class="profil" id="profil" hidden></div>
+      <span class="rekordpille" title="Dein Rekord auf diesem Gerät"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M12 14v4M8 20h8M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><span class="sr">Rekord: </span><span id="rekord">Noch kein Rekord</span></span>
+    </div>
+    <div class="startbild" aria-hidden="true">
+      <svg viewBox="-170 -84 360 142"><g stroke="rgb(15 90 102/.13)" stroke-width=".35"><line x1="-165" y1="-84" x2="-165" y2="58"/><line x1="-150" y1="-84" x2="-150" y2="58"/><line x1="-135" y1="-84" x2="-135" y2="58"/><line x1="-120" y1="-84" x2="-120" y2="58"/><line x1="-105" y1="-84" x2="-105" y2="58"/><line x1="-90" y1="-84" x2="-90" y2="58"/><line x1="-75" y1="-84" x2="-75" y2="58"/><line x1="-60" y1="-84" x2="-60" y2="58"/><line x1="-45" y1="-84" x2="-45" y2="58"/><line x1="-30" y1="-84" x2="-30" y2="58"/><line x1="-15" y1="-84" x2="-15" y2="58"/><line x1="0" y1="-84" x2="0" y2="58"/><line x1="15" y1="-84" x2="15" y2="58"/><line x1="30" y1="-84" x2="30" y2="58"/><line x1="45" y1="-84" x2="45" y2="58"/><line x1="60" y1="-84" x2="60" y2="58"/><line x1="75" y1="-84" x2="75" y2="58"/><line x1="90" y1="-84" x2="90" y2="58"/><line x1="105" y1="-84" x2="105" y2="58"/><line x1="120" y1="-84" x2="120" y2="58"/><line x1="135" y1="-84" x2="135" y2="58"/><line x1="150" y1="-84" x2="150" y2="58"/><line x1="165" y1="-84" x2="165" y2="58"/><line x1="180" y1="-84" x2="180" y2="58"/><line x1="-170" y1="-75" x2="190" y2="-75"/><line x1="-170" y1="-60" x2="190" y2="-60"/><line x1="-170" y1="-45" x2="190" y2="-45"/><line x1="-170" y1="-30" x2="190" y2="-30"/><line x1="-170" y1="-15" x2="190" y2="-15"/><line x1="-170" y1="0" x2="190" y2="0"/><line x1="-170" y1="15" x2="190" y2="15"/><line x1="-170" y1="30" x2="190" y2="30"/><line x1="-170" y1="45" x2="190" y2="45"/></g><path d="M-68 54l2 0-2 2-2-1-2-1-3-1 3 1 2-1 2 0zM173 41l0 2-2 1 0 2-2 1-2-1 1-2 2 0 2-2 1-2zM175 36l1 2 2 0-1 2-2 2 0-2 0-2-1-2-1-2 2 2zM50 14l0 2-1 2 0 2-1 2 0 2-2 1-2 0-1-2 0-2 1-2 0-2 2-1 2-1 1-2zM144 14l1 2 1 2 2 2 2 2 2 2 1 2 1 2-1 2 0 2-2 2-1 2-1 2-2 0-2 1-2 0-2-1-1-2-2 0 0-2-2 0-2-1-2-1-2 0-2 0-2 0-2 1-2 1-2 0-2 1-2-1 0-2-1-2-1-2-1-2 0-2 1-2 2-1 2-1 2 0 2-1 0-2 2 0 1-2 2-1 2 1 1-2 2-1 2 0 2 0 0 2 0 2 2 0 2 2 1-2 1-2 0-2 2 1zM109 7l2 0 2 0 3 1-3 0-2 0-2 0-3-1 2-1zM134 1l0 2 2-1 2 0 2 0 3 1 2 1 3 2 0 2 1 2 2 0-2 0-2-1-2-1-2 0-2 1-2-1-1-2-2-1-2-1-2-1 2-1-2 0 0-2 2 1zM125-1l-2 1-2 0 2 1-1 2 1 2-2 0 0-2-1 3 0-2-1-2 1-2 2-1 2 0zM106 6l-2-1-2-1-1-2-2-2 0-2-2-1-2-2 2 0 2 1 2 2 2 1 0 2 2 1 1 2 0 2zM118-2l-1 2 0 2-1 2-2-1-2 0-2 0 0-2-1-2 2-1 2-1 1-2 2-1 2 0 1 2-2 1zM-80-23l2 0 1 2 2 0-3 1-1-2-2 0-2-1-2 1 2-1 2 0zM141-37l-1 2-3 0-1 2-1-2-2 1-2 0 0 3-1-2 2-2 3-1 2-1 2-1 1-3 2 1-1 2zM-56-51l1 2 2 0 0 2-2 0-2-1-2 0 2-3 2-1zM144-51l1 2-2 0 1 2-2 1 0-2 0-2 0-2 1-2 0 2zM-3-59l1 2 1 2 1 2 2 0-1 2-2 0-2 0-2 1 2-1-2-1 2-1-1-2-2 0 0-2 1-2 2 0zM-15-66l0 2-3 0-2 0-3 0-1-2 2 0 3 0 3-1zM180-69l2 1 3 1 3 0 2 1-3 1-2 0-2-1-2 0-2 1-2 0 2 2-2 0-2 1-3 1-2 1-4 0-2 0-2 2 1 2-3 2-2 2-2 0-1-3 1-2 2-1 2-1 2-1 2-1 0-2-4 2-3 0-3 1-3 1-2 0-4 0-3 0-3 2-4 2 2 0 2 1 2 1 0 2-1 3-2 2-2 2-2 1-2 0-2 1-1 2-2 1 2 2 0 2-2 1 0-2-1-2-1-2-2 0-2 1 1-2-2 1-2 1 1 2 2-1 2 1-2 0-2 2 2 2 1 2 0 2-2 2-1 2-2 1-2 1-2 1-2 1-2-1-2 1-1 2 1 2 2 2 0 2-1 2-2 1-2 0-1-2-2-1-2 2 0 2 1 2 2 0 1 2 0 2 1 2-3-2 0-2-1-2-2-1 1-2-1-2 0-2 0-2-3 0-1-2 0-2-2-1-1-2-2 1-2 1-2 2-2 1-1 2-2 0 0 2 0 2 0 2-2 1-2-1-1-2 0-2-1-2-1-2 0-2-2-1-2-1-1-2-2-1-3 0-2 0-2-1-2 0-2 0-2-1-2-2-2-1 0 2 1 2 2 0 0 2 2 0 2-2 1 2 2 0 1 2-2 2-1 2-2 0-2 1-2 2-2 1-2 0-2 1-2 0 0-2 0-2-2-2-2-2 0-2-2-1 0-2-2-2 0-2-1 2-2-2 1 2 1 2 2 2 1 2 0 2 1 2 1 2 2 2 2 1 0 2 2 1 2-1 2 0 2-1 0 2-1 2-1 3-2 2-3 2-2 2-2 2-1 2 0 2 1 2 0 2 1 2 0 2-2 2-2 1-2 2 0 2 0 2-2 1 0 2-1 2-2 2-2 2-2 1-2 0-2 0-2 1-2-1 0-2-1-2-1-2-1-2-1-2 0-2-1-2-1-2 0-2 0-2 1-2 0-2 0-2-1-2-1-2-2-2 0-2 1-2-1-2-2 0-2-1-2-1-2 0-2 1-2 0-2 0-2 0-2 0-2-1-2-2-1-2-2-1-1-2-1-2 2-1 0-2 0-2-1-2 1-2 1-2 2-2 2-1 1-2 1-2 2-1 1-2 2 1 2 0 2-1 3-1 2 0 2 0 3 0 1 2 0 2 2 0 2 1 2 1 2 1 1-2 2-1 2 1 2 0 2 1 2 0 2 0 2 0 1-2 1-2 0-2-2 1-2-1-2 1-2-1-2-1 1-2 2 0 2-1 3-1 3 1 3 0 2-1-2-1-2-2 0-2-2 0 0 2-2 1-2-1 2-1-2 0-2 0-1 2-1 2-2 2-2-1-1 2 0 2-2-1-1-2 0-2-2 0-2-2-2-1-2 0 2 1 1 2 2 1 0 2-2-1-2-1-2-1-1-2-2 0-3 1-2 0-1 2-2 1 0 2-2 1-2 0-2 1-2-1-2-2 1-2 0-2 2-1 2 0 3 1 1-3-2-2-2-1 2 0 2 0 2-1 2-1 2-2 2 0 2-1-1-2 2-1 0 2 2 1 2 0 2-1 2 0 2 1 1-2 2-2 2-1 2 0 2-1-3 0-2 0-2 0 0-2 0-2 3-1-3-1-1 2-3 1-1 2 2 1-2 1-1 2-2 2-2-2-1-2-3 1-2-1-1-3 4-1 2-1 1-2 3-2 4-2 2 0 2 0 2-1 3 0 3 1 3 1 3 0 3 1 0 2-2 0-4-1 1 3 2 0 3-1 2-1 2 0 0-2 2 0 2 1 2-1 4-1 3 1 2-1 2 0 3-1 5 2-2-1 0-2 2-1 4-1-1 2 1 2-2 3 2-1 2-1-1-2 1-2 3 0 2 0 1-2 4 0 2 0 3-2 3 0 3 0 3 0 2 0 3-2 2 1 2 0 3 0 2 1-3 2 2 0 2 1 2-1 3 0 4 1 2-1 2 0 2 1 1 2 2-1 2 1 2-1 2 0 2 1 0-2 10 1 3 1 4 0 2 0 2 2 3-1 2 1 2-1 2 1 4-1 2 0 3 1zM-91-69l2 0 2 2 1-2 2-1 3 1 0 2-2 1-2 0-2 1-3 1-2 1-2 2-1 2 2 0 1 2 3 0 2 1 2 1 2 0 1 2 2 2 1-2-1-2 2 0 1-2-2-2 2-1-1-2 2 0 2 0 2 0 2 1 1 2 3 0 2 0 3 2 1 2 2 0 2 1 0 2-3 1-3 1-2 0-2 0-3 1-2 2 2-1 2-1 2 0 0 2 2 1 2-1 0 2-2 0-2 1-2-1-2 1-2 1 0 2-2 0-2 2-1 2 0-2 0 2 0 2-2 1-2 1-1 2 0 2 1 2 0 2-2-1-1-2-1-2-2 0-2 0-2 0-2 0-2 0-2 1-1 2-1 2 0 2 1 2 1 2 2 1 2-1 2-2 2 0 1 2-1 2 2 1 2 0 1 2 0 2 0 2 2 1 2-1 2 1 2-2 2 0 2-1-1 2 2-1 2 0 2 0 2 1 2-1 1 2 2 1 1 2 2 0 2 0 2 1 1 3 0 2 2 0 2 1 2 1 2 0 2 1 2 1 2 1 2 0 0 2 0 2-2 2-1 2-1 3 0 2-1 2-1 2-2 1-2 0-3 2-1 2 0 2-2 2-2 2-2 2-2-1 0 2-1 2-3 1-1 2-2 0 1 2-2 0 0 2-2 0 0 2 0 2-2 1 0 2-2 1-2 1-2-2 0-2 0-2 0-2 1-2 1-2-1-2 0-2 1-2 1-2 1-2 0-2 0-2 0-2 1-2 0-3 0-3-3-2-2-1-2-3-1-2-1-2-2-1 0-2 1-2-1-2 1-2 2-2 1-2 0-2-2-2-1 2-2-1-2 0-1-2-2-2-2-1-2-1-2-2-2 0-2 0-2-1-2 0-2-1-2-1 0-2-1-2-2-2-2-2-2-1-1-2-1-2-1 2 2 1 1 2 1 2 2 2-2-1-1-2-2-1 0-2-2-1-1-2-1-2-2 0-2-2-1-2-1-2 0-2 0-2 0-2 0-2 2 1-1-2-2-1-2-1-2-2-2-1-1-2-2-1-3-1-3-2-3 0-3 0-2-1-2 1-2 1 1-2-2 1-1 2-2 1-2 1-2 0-2 1-3 1 2-1 2-1 2-1 2-2-2 0-2 0-2-1-2 0-1-2 2-1 2-1-2-1-2 0-2-1 4-1 2 1-2-1-3-1 3-1 2-1 3-1 2 0 2 0 3 0 2 0 2 1 2 0 2 0 2 0 3 1 2 0 3-1 3 0 2 0 2 0 3 0 3 0 3 1 2 0 2 1 3 0 2 1 1-2 2 0 2 1 3 0 3 0 2 0 2-1-2-1 1-2 2 1 2 2zM-114-73l2 0 2 0 2 1 3-1 1 2 3 1-2 0-3 1-3 0-3 0-2 0-2 0 2-1 2 0-2-1-2 0-2 0 2 0-2 0 0-2 3 0zM-87-73l2 0 3-1 1 2 2 0 3 0 2 0 2 0 3 1 2 2-2 0 3 1 3 1-1 2-3-1 2 2-4 0 2 1-2 1-2-1-2-1-2-1-3 1 2-1 2 0 1-2-2-2-2 0-2-1-2 0-4 0-2 0-2 0-1-2 2-2 2 0zM-120-71l-3 0-3-1 2-2 2 0 2 0 2 0 2 1-3 0-1 2zM-108-76l2 0-4 1-2 1-2 0 2-1-4 0-2 0 2-1 3 0 2 0 2 1-1-2 2 1zM58-71l-4 0-2 0 0-2 2-1 2-1 2-1 3 0 4 0 3-1-3 1-3 1-4 1-3 2 3 1zM-95-77l3 0 2 1 2 0 2 1 3-1 2 0-1 2-4 0-2 0-2-1-2 0-2-1-2 0zM18-80l4 1-3 0-2 2-3 0-3-2 2-1 2 0 2 0zM100-79l-2 0-3 0-2 0-2-1 3-1 2 0 2 0 2 1zM-87-80l-2 2-2 0-2 0-2-1-2-1 2-1 3 0 3 0 2 1zM-68-83l2 0 2 0 2 0-2 1-3 0 2 0-3 1-3 1-2 0-4 1 2 0-3 1-2 1 2 0-3 1-2 0-3 0-2 0-2-1 2 0 3-1-3 0 3-1-2-1 3 0 2 0-2-1-4 0-2 0-2-1 2 0 3 0 2-1 2 1 2-1 2 0 3 0 3 0 2 0 3 0zM-27-84l6 1-2 1-4 0-5 0 4 0 3 0 2 0 2 0 5 0 3 0-3 1-4 1 2 0-2 1 2 2-2 0-2 0 2 1 1 2-3 0 2 0-2 1-2 0 2 0-2 0 2 2-2 1-2-1 2 1 2 0-3 1-3 1-3 0-2 0-3 2-2 0-2 1-1 2-2 0 0 2-2 1-3-1-2-1-2-2-2-2 1-2 2-1-2 0-2-1 2-1 2 0-2 0-2 0 0-2-2-2-2 0-2-1-2 0-3 0-3 0-2-1 2 0 2 0-4-1-2 0 4-1 3 0-2-1 4-1 2 0 2-1 3 0 3 0 4 0 2 0 3 0-2 0 4-1 3 0 5-1 8 0z" fill="#0f5a66" stroke="#fbf3e2" stroke-width=".6" stroke-linejoin="round"/><path d="M2.35 -48.86 Q-30 -40 -43.2 22.9" fill="none" stroke="#c4482a" stroke-width="1" stroke-dasharray="2.6 2.2"/><g transform="translate(2.35 -48.86) scale(.2) translate(-15 -40)"><path d="M15 40 C15 40 3 25 3 15 A12 12 0 0 1 27 15 C27 25 15 40 15 40 Z" fill="#c4482a" stroke="#2b2117" stroke-width="2"/><circle cx="15" cy="15" r="4.6" fill="#fff"/></g><g transform="translate(-43.2 22.9) scale(.2) translate(-15 -40)"><path d="M15 40 C15 40 3 25 3 15 A12 12 0 0 1 27 15 C27 25 15 40 15 40 Z" fill="#e9a93b" stroke="#2b2117" stroke-width="2"/><circle cx="15" cy="15" r="4.6" fill="#fff"/></g><g transform="translate(139.7 -35.7) scale(.2) translate(-15 -40)"><path d="M15 40 C15 40 3 25 3 15 A12 12 0 0 1 27 15 C27 25 15 40 15 40 Z" fill="#18b4c9" stroke="#2b2117" stroke-width="2"/><circle cx="15" cy="15" r="4.6" fill="#fff"/></g></svg>
+      <div class="stempel"><span><span id="ortZahl">493</span><br>Orte</span></div>
+    </div>
+    <h1 class="logo">Globus<br><span>Pocus</span></h1>
+    <p class="unter mitte">Wo ist das? Setz deinen Pin – je näher, desto mehr Punkte.</p>
+    <div class="startknoepfe">
+      <button class="knopf" id="los" disabled>Karte lädt …</button>
+      <button class="knopf rot" id="freundeKnopf">Mit Freunden spielen</button>
+      <button class="knopf zweit" id="einstellungenKnopf" aria-label="Einstellungen ändern"><span id="zusammenfassung">Gemischt · 10 Runden · 45 s</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
+    </div>
+    <p class="klein mitte">Kartendaten: Natural Earth · Esri</p>
   </div>
 </section>
 
-<section class="ebene" id="einstellungen" aria-label="Einstellungen">
+<section class="ebene voll" id="einstellungen" aria-label="Einstellungen">
   <div class="karte">
     <h2>Einstellungen</h2>
     <p class="unter">Gilt für das nächste Spiel. Deine Auswahl wird auf diesem Gerät gemerkt.</p>
@@ -288,7 +332,7 @@ h2{font-size:32px;line-height:1.05;font-weight:800;margin:0}
   </div>
 </section>
 
-<section class="ebene" id="ende">
+<section class="ebene voll" id="ende">
   <div class="karte">
     <div class="art">Endergebnis</div>
     <div class="gesamt" id="gesamt">0</div>
@@ -309,27 +353,27 @@ h2{font-size:32px;line-height:1.05;font-weight:800;margin:0}
 
 <style>
 /* Profil-Leiste auf dem Startbildschirm und Anmelde-Bildschirm */
-.profil{display:flex;align-items:center;gap:10px;margin:14px 0 0;padding:6px 6px 6px 14px;border-radius:14px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.profil{display:flex;align-items:center;gap:8px;min-width:0;padding:4px 4px 4px 4px;border-radius:999px;background:rgb(15 90 102/.09);border:2px solid rgb(15 90 102/.25)}
 .profil[hidden]{display:none}
-.profil .punkt{width:14px;height:14px;border-radius:50%;background:var(--f);flex:none;box-shadow:0 0 0 2px var(--panel),0 0 0 3px var(--linie)}
-.profil .wer{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.profil button{border:0;background:transparent;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:0 10px;min-height:40px;white-space:nowrap}
-.reiter{display:flex;background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:14px;padding:4px;margin:16px 0 18px}
-.reiter button{flex:1;min-height:42px;border:0;border-radius:10px;background:transparent;font-weight:500}
-.reiter button[aria-selected=true]{background:var(--panel);box-shadow:0 1px 4px rgb(0 0 0/.18);font-weight:700}
+.profil .avatar{width:34px;height:34px;flex:none;border-radius:50%;background:var(--f,var(--petrol));color:#fff;display:grid;place-items:center;font:400 17px/1 var(--titel);text-shadow:0 1px 2px rgb(0 0 0/.45)}
+.profil .wer{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:900}
+.profil button{border:0;background:transparent;color:var(--terrakotta);font-weight:800;font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:0 10px;min-height:40px;white-space:nowrap}
+.reiter{display:flex;background:var(--pergament2);border-radius:16px;padding:4px;margin:16px 0 18px}
+.reiter button{flex:1;min-height:44px;border:0;border-radius:12px;background:transparent;font-weight:800}
+.reiter button[aria-selected=true]{background:#fffaf0;box-shadow:0 2px 0 var(--pergament-rand);color:var(--petrol)}
 .feld{display:block;margin:0 0 14px}
-.feld>span{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-bottom:6px}
-.feld input{width:100%;min-height:50px;border:2px solid var(--linie);border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-size:18px;padding:0 14px}
-.feld input:focus{outline:none;border-color:var(--gold)}
+.feld>span{display:block;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.feld input{width:100%;min-height:52px;border:2px solid var(--pergament-rand);border-radius:14px;background:#fffaf0;font-weight:800;color:var(--ink);font:inherit;font-size:18px;padding:0 14px}
+.feld input:focus{outline:none;border-color:var(--terrakotta)}
 .feld input.pin{letter-spacing:.45em;font-variant-numeric:tabular-nums}
 .status{display:block;font-size:13px;min-height:1.3em;margin-top:4px}
 .status.ja{color:#1f9d4c}.status.nein,.fehler{color:var(--koralle)}
-.fehler{font-weight:500;min-height:1.4em;margin:0 0 10px}
+.fehler{font-weight:800;min-height:1.4em;margin:0 0 10px}
 .farben{display:flex;flex-wrap:wrap;gap:10px}
 .farben button{width:42px;height:42px;border-radius:50%;border:0;background:var(--f);box-shadow:0 0 0 3px var(--panel),0 0 0 5px transparent}
 .farben button[aria-pressed=true]{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--ink)}
 </style>
-<section class="ebene" id="konto" aria-label="Anmelden">
+<section class="ebene voll" id="konto" aria-label="Anmelden">
   <div class="karte">
     <h2 id="kontoTitel">Anmelden</h2>
     <p class="unter" id="kontoAnlass" hidden></p>
@@ -355,29 +399,33 @@ h2{font-size:32px;line-height:1.05;font-weight:800;margin:0}
 <style>
 /* Mit Freunden spielen: Lobby-Menü, Warteraum, Mitspieler im Spiel */
 .codezeile{display:flex;gap:8px;margin:12px 0 0}
-.codezeile input{flex:1;min-width:0;min-height:52px;border:2px solid var(--linie);border-radius:14px;background:transparent;color:var(--ink);
-  font:700 22px Rubik,system-ui,sans-serif;letter-spacing:.3em;text-transform:uppercase;text-align:center}
-.codezeile input:focus{outline:none;border-color:var(--gold)}
+.codezeile input{flex:1;min-width:0;min-height:58px;border:2px solid var(--pergament-rand);border-radius:18px;background:#fffaf0;color:var(--petrol);
+  font:400 26px var(--titel);letter-spacing:.3em;text-transform:uppercase;text-align:center}
+.codezeile input:focus{outline:none;border-color:var(--terrakotta)}
 .codezeile .knopf{width:auto;padding:0 20px}
-.lobbycode{font-size:52px;line-height:1;font-weight:800;letter-spacing:.14em;margin:4px 0 12px}
-.spielerliste,.rundenliste{list-style:none;padding:0;margin:0}
-.spielerliste li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--linie)}
+.lobbycode{display:flex;justify-content:center;gap:10px;margin:10px 0 18px;font:400 44px/1 var(--titel);color:var(--petrol)}
+.lobbycode span{width:62px;height:74px;border-radius:16px;background:var(--petrol);color:var(--pergament);display:grid;place-items:center;box-shadow:0 6px 0 var(--petrol-tief)}
+.lobbycode span:nth-child(1){transform:rotate(-4deg)}.lobbycode span:nth-child(2){transform:rotate(3deg)}
+.lobbycode span:nth-child(3){transform:rotate(-2deg)}.lobbycode span:nth-child(4){transform:rotate(4deg)}
+.spielerliste,.rundenliste{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+.spielerliste li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:#fffaf0;box-shadow:0 2px 0 var(--pergament-rand);font-weight:800}
+.spielerliste li>small{background:var(--senf);color:var(--ink)!important;border-radius:999px;padding:3px 10px;font:400 13px var(--titel);letter-spacing:.04em;text-transform:uppercase}
 .spielerliste small{color:var(--muted)}
-.punkt{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--f);flex:none;box-shadow:0 0 0 2px var(--panel),0 0 0 3px var(--linie)}
+.punkt{display:inline-block;width:16px;height:16px;border-radius:50%;background:var(--f);flex:none;box-shadow:0 0 0 2px #fffaf0,0 0 0 3px var(--pergament-rand)}
 .mitspieler{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .mitspieler[hidden],.rundenliste[hidden]{display:none}
-.mitspieler span{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:14px;background:color-mix(in srgb,var(--ink) 6%,transparent);font-size:13px}
+.mitspieler span{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 5px;border-radius:999px;background:#fffaf0;box-shadow:0 2px 0 var(--pergament-rand);font-size:13px;font-weight:800}
 .mitspieler b{color:#1f9d4c}
 .rundenliste{margin:0 0 12px;max-height:24vh;overflow-y:auto}
-.rundenliste li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--linie);font-size:14px}
+.rundenliste li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 12px;border-radius:14px;background:#fffaf0;box-shadow:0 2px 0 var(--pergament-rand);font-size:14px;font-weight:800}
 .rundenliste span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rundenliste .km{color:var(--muted);font-size:13px;white-space:nowrap}
-.rundenliste .p{font-weight:700;text-align:right;white-space:nowrap;min-width:5.5em}
-.rundenliste .p small{display:block;font-weight:400;color:var(--muted);font-size:11px}
-.pinname{background:var(--panel);color:var(--ink);border:0;border-radius:6px;padding:1px 6px;font:600 12px Rubik,system-ui,sans-serif;box-shadow:0 2px 8px rgb(0 0 0/.25)}
+.rundenliste .p{font:400 18px/1.1 var(--titel);color:var(--petrol);text-align:right;white-space:nowrap;min-width:5.5em}
+.rundenliste .p small{display:block;font:700 11px Nunito,system-ui,sans-serif;color:var(--muted)}
+.pinname{background:var(--petrol-dunkel);color:var(--pergament);border:0;border-radius:8px;padding:2px 8px;font:800 12px Nunito,system-ui,sans-serif;box-shadow:0 2px 8px rgb(0 0 0/.3)}
 .pinname::before{display:none}
 </style>
-<section class="ebene" id="lobbymenue" aria-label="Mit Freunden spielen">
+<section class="ebene voll" id="lobbymenue" aria-label="Mit Freunden spielen">
   <div class="karte">
     <h2>Mit Freunden spielen</h2>
     <p class="unter">Eröffne eine Lobby und schick deinen Freunden den Link – oder tritt mit einem Code bei.</p>
@@ -390,7 +438,7 @@ h2{font-size:32px;line-height:1.05;font-weight:800;margin:0}
     <button class="knopf zweit" id="lobbyZurueck" type="button">Zurück</button>
   </div>
 </section>
-<section class="ebene" id="warteraum" aria-label="Lobby">
+<section class="ebene voll" id="warteraum" aria-label="Lobby">
   <div class="karte">
     <div class="art">Lobby-Code</div>
     <div class="lobbycode" id="wrCode">––––</div>
@@ -1173,8 +1221,9 @@ const zielIcon = L.divIcon({ className: '', html: markerSvg('zielKopf', '#0d4f23
 // Eigener Rekord pro Schwierigkeit, damit "Leicht" und "Schwer" fair getrennt bleiben
 const REKORD = () => 'geoguesser-rekord-1000' + (karten ? '-' + zustand.stufe : '');
 const leseRekord = () => { try { return JSON.parse(localStorage.getItem(REKORD())) || null; } catch (e) { return null; } };
-const zeigeRekord = () => { const r = leseRekord(); $('#rekord').textContent = r ? zahl(r.schnitt) + ' Pkt/Runde' : 'noch keiner'; };
+const zeigeRekord = () => { const r = leseRekord(); $('#rekord').textContent = r ? zahl(r.schnitt) + ' Pkt/Runde' : 'Noch kein Rekord'; };
 zeigeRekord();
+$('#ortZahl').textContent = ORTE.length;
 
 // ===== 6. Einstellungen auf dem Startbildschirm =====
 document.querySelectorAll('.chips').forEach(gruppe => gruppe.addEventListener('click', e => {
@@ -1294,7 +1343,7 @@ function naechsteRunde() {
   passeNamenAn();
   $('#hinweis').textContent = 'Tippe auf die Karte, um deinen Pin zu setzen. Zoomen mit zwei Fingern.';
   $('#hinweis').hidden = false; $('#ergebnis').hidden = true;
-  $('#aktion').disabled = true; $('#aktion').textContent = 'Erst Pin setzen';
+  $('#aktion').disabled = true; $('#aktion').textContent = 'Erst Pin setzen'; $('#aktion').classList.remove('rot');
   startAnsicht();   // erst jetzt: Bild und Text sind gesetzt, das Blatt hat seine endgültige Höhe
   // Countdown: wir merken uns den Endzeitpunkt und vergleichen regelmäßig mit der Uhr
   zustand.ende = Date.now() + zustand.zeit * 1000;
@@ -1321,7 +1370,7 @@ map.on('click', e => {
   const pin = L.marker(zustand.tipp, { icon: pinIcon, draggable: true, autoPan: true, keyboard: false }).addTo(spielLayer);
   pin.on('dragend', () => { zustand.tipp = pin.getLatLng().wrap(); });
   $('#hinweis').textContent = 'Zum Korrigieren den Pin ziehen oder woanders tippen.';
-  $('#aktion').disabled = false; $('#aktion').textContent = 'Tipp abgeben';
+  $('#aktion').disabled = false; $('#aktion').textContent = 'Tipp abgeben'; $('#aktion').classList.add('rot');
 });
 
 function werteAus() {
@@ -1352,7 +1401,7 @@ function werteAus() {
   zaehleHoch($('#rundenpunkte'), p);
   $('#punkteAnzeige').textContent = zahl(zustand.punkte) + ' Pkt';
   $('#aktion').disabled = false;
-  $('#aktion').textContent = zustand.nr < zustand.runden ? 'Nächste Runde' : 'Zum Endergebnis';
+  $('#aktion').textContent = zustand.nr < zustand.runden ? 'Nächste Runde' : 'Zum Endergebnis'; $('#aktion').classList.remove('rot');
   zeigeAufloesung(ziel, abstand);
 }
 
@@ -1559,7 +1608,7 @@ function zeigeWarteraum() {
   $('#hud').classList.remove('an', 'knapp'); $('#blatt').classList.remove('an');
   spielLayer.clearLayers(); startAnsicht();
   if (!$('#einstellungen').classList.contains('an')) zeigeEbene('warteraum');
-  $('#wrCode').textContent = multi.lobby.code;
+  $('#wrCode').innerHTML = [...multi.lobby.code].map(c => `<span>${esc(c)}</span>`).join(''); $('#wrCode').setAttribute('aria-label', 'Lobby-Code ' + multi.lobby.code);
   $('#wrAnzahl').textContent = `(${multi.spieler.length}/8)`;
   $('#wrSpieler').innerHTML = multi.spieler.map(x => `<li>${punktHtml(x.farbe)}<span>${esc(x.name)}${x.id === multi.ich ? ' <small>(du)</small>' : ''}</span>${x.id === multi.lobby.host_id ? '<small style="margin-left:auto">Host</small>' : ''}</li>`).join('');
   $('#wrEinst').textContent = $('#zusammenfassung').textContent = zusammenfassungText();
@@ -1621,7 +1670,7 @@ function starteMultiRunde() {
   if (ich && ich.getippt >= l.runde) {
     zustand.phase = 'gewartet';
     $('#hinweis').textContent = 'Dein Tipp ist abgegeben.';
-    $('#aktion').disabled = true; $('#aktion').textContent = 'Warten auf die anderen …';
+    $('#aktion').disabled = true; $('#aktion').textContent = 'Warten auf die anderen …'; $('#aktion').classList.remove('rot');
   }
 }
 function zeigeMitspieler() {
@@ -1639,7 +1688,7 @@ async function multiAbgeben() {
   const km = ab ? ab.km : null, p = km === null ? 0 : punkteFuer(km);
   multi.meins = { km, p };
   $('#hinweis').textContent = 'Dein Tipp ist abgegeben.';
-  $('#aktion').disabled = true; $('#aktion').textContent = 'Warten auf die anderen …';
+  $('#aktion').disabled = true; $('#aktion').textContent = 'Warten auf die anderen …'; $('#aktion').classList.remove('rot');
   await sb().rpc('tipp_abgeben', { l: multi.id, r: multi.lobby.runde, t_lat: zustand.tipp ? zustand.tipp.lat : null,
     t_lng: zustand.tipp ? zustand.tipp.lng : null, t_km: km, t_punkte: p });
 }
@@ -1701,7 +1750,7 @@ function zeigeRundenliste() {
   const host = istHost(), letzte = multi.lobby.runde >= multi.lobby.orte.length;
   const hostName = (multi.spieler.find(x => x.id === multi.lobby.host_id) || {}).name || 'den Host';
   $('#aktion').disabled = !host;
-  $('#aktion').textContent = host ? (letzte ? 'Zum Endergebnis' : 'Nächste Runde') : `Warten auf ${hostName} …`;
+  $('#aktion').textContent = host ? (letzte ? 'Zum Endergebnis' : 'Nächste Runde') : `Warten auf ${hostName} …`; $('#aktion').classList.remove('rot');
 }
 
 // --- Endergebnis mit Rangliste ---
@@ -1799,8 +1848,8 @@ function zeigeProfil() {
   if (!sb) { box.hidden = true; return; }
   box.hidden = false;
   box.innerHTML = profil
-    ? `<span class="punkt" style="--f:${profil.farbe}"></span><span class="wer">Angemeldet als <b>${esc(profil.name)}</b></span><button type="button" data-aktion="abmelden">Abmelden</button>`
-    : `<span class="wer">Du spielst als Gast</span><button type="button" data-aktion="anmelden">Anmelden</button>`;
+    ? `<span class="avatar" style="--f:${profil.farbe}" aria-hidden="true">${esc([...profil.name][0].toUpperCase())}</span><span class="wer" title="Angemeldet als ${esc(profil.name)}">${esc(profil.name)}</span><button type="button" data-aktion="abmelden">Abmelden</button>`
+    : `<span class="avatar" aria-hidden="true">?</span><span class="wer">Gast</span><button type="button" data-aktion="anmelden">Anmelden</button>`;
   pinFarbe(profil ? profil.farbe : FARBEN[0]);
 }
 
