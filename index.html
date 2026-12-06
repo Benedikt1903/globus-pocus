@@ -37,23 +37,17 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   background:radial-gradient(circle at 50% 45%,#16344a,#06141f 75%);transition:opacity .4s;cursor:pointer;overflow:hidden}
 .intro.weg{opacity:0;pointer-events:none}
 .intro-buehne{position:relative;width:min(94vw,860px)}
-.intro-karte{display:block;width:100%;height:auto;overflow:visible;opacity:.35;animation:introDimmen .5s 2.35s both}
+.intro-karte{display:block;width:100%;height:auto;overflow:visible;opacity:.35;animation:introDimmen .7s 3.6s both}
 .intro-land{fill:#f4e9d0;stroke:#f4e9d0;stroke-width:.6;stroke-linejoin:round;stroke-dasharray:var(--l,2000);stroke-dashoffset:0;fill-opacity:1;
-  animation:introZeichnen 1.1s ease-in-out both,introFuellen .6s .7s both}
-.intro-linie{fill:none;stroke:#fff;stroke-width:1.2;stroke-dasharray:3 3.5;stroke-linecap:round;opacity:0;animation:introLinieWeg .35s 2.35s both}
-.intro-maske{transform-box:fill-box;transform-origin:left center;animation:introZiehen .6s 1.75s ease-out both}
-.intro-pin{animation:introFallen .35s 1.1s cubic-bezier(.3,1.6,.6,1) both}
-.intro-pin.p2{animation-delay:1.4s}
+  animation:introZeichnen 1.7s ease-in-out both,introFuellen .9s 1.1s both}
+.intro-linie{fill:none;stroke:#fff;stroke-width:1.2;stroke-dasharray:3 3.5;stroke-linecap:round;opacity:0;animation:introLinieWeg .5s 3.6s both}
+.intro-maske{transform-box:fill-box;transform-origin:left center;animation:introZiehen .9s 2.7s ease-out both}
+.intro-pin{animation:introFallen .45s 1.8s cubic-bezier(.3,1.6,.6,1) both}
+.intro-pin.p2{animation-delay:2.25s}
 .intro-titel{position:absolute;left:50%;top:17%;transform:translate(-50%,-50%);white-space:nowrap;
   font:800 clamp(40px,11vw,76px)/1 Rubik,system-ui,sans-serif;letter-spacing:-.01em;color:#fff;text-shadow:0 4px 24px rgb(0 0 0/.45);
-  animation:introAuftauchen .55s 2.3s cubic-bezier(.2,1.4,.5,1) both}
+  animation:introAuftauchen .75s 3.55s cubic-bezier(.2,1.4,.5,1) both}
 .intro-titel span{color:var(--koralle)}
-.intro-titel i{position:absolute;width:16px;height:16px;opacity:0;background:var(--gold);
-  clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:introFunkeln .7s both}
-.intro-titel i:nth-child(2){left:-22px;top:-10px;animation-delay:2.65s}
-.intro-titel i:nth-child(3){right:-26px;top:-16px;width:22px;height:22px;animation-delay:2.8s}
-.intro-titel i:nth-child(4){right:18%;bottom:-18px;width:12px;height:12px;animation-delay:2.95s}
-.intro-titel i:nth-child(5){left:30%;top:-24px;width:10px;height:10px;animation-delay:3.05s}
 .intro-tipp{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);text-align:center;color:rgb(255 255 255/.55);font:500 13px Rubik,system-ui,sans-serif;animation:introEinblenden .5s .6s both}
 @keyframes introZeichnen{from{stroke-dashoffset:var(--l,2000)}}
 @keyframes introFuellen{from{fill-opacity:0}}
@@ -62,7 +56,6 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @keyframes introLinieWeg{from{opacity:1}}
 @keyframes introDimmen{from{opacity:1}}
 @keyframes introAuftauchen{from{opacity:0;transform:translate(-50%,-50%) scale(.15,.04)}}
-@keyframes introFunkeln{0%{opacity:0;transform:scale(0) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}100%{opacity:0;transform:scale(.4) rotate(90deg)}}
 @keyframes introEinblenden{from{opacity:0}}
 </style>
 <div class="intro" id="intro" hidden aria-hidden="true">
@@ -78,7 +71,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       <g transform="translate(-74 -40.7)"><g class="intro-pin p1"><g transform="scale(.42) translate(-15 -40)"><path d="M15 40 C15 40 3 25 3 15 A12 12 0 0 1 27 15 C27 25 15 40 15 40 Z" fill="url(#introRot)" stroke="rgb(0 0 0 / .45)"/><circle cx="15" cy="15" r="4.6" fill="#fff"/></g></g></g>
       <g transform="translate(116.4 -39.9)"><g class="intro-pin p2"><g transform="scale(.42) translate(-15 -40)"><path d="M15 40 C15 40 3 25 3 15 A12 12 0 0 1 27 15 C27 25 15 40 15 40 Z" fill="url(#introGruen)" stroke="rgb(0 0 0 / .45)"/><circle cx="15" cy="15" r="4.6" fill="#fff"/></g></g></g>
     </svg>
-    <div class="intro-titel">Globus <span>Pocus</span><i></i><i></i><i></i><i></i></div>
+    <div class="intro-titel">Globus <span>Pocus</span></div>
   </div>
   <div class="intro-tipp">Tippen zum Überspringen</div>
 </div>
@@ -97,7 +90,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const weg = () => { if (!el.isConnected || el.classList.contains('weg')) return; el.classList.add('weg'); setTimeout(() => el.remove(), 450); };
   el.addEventListener('click', weg);
-  setTimeout(weg, ruhig ? 1300 : 3600);
+  setTimeout(weg, ruhig ? 1500 : 5400);
 })();
 </script>
 
@@ -973,12 +966,19 @@ const farbe = name => { const i = document.createElement('i'); i.style.color = `
 // Wir testen das mit einem einzelnen Kartenbild und entscheiden dann, welche Karte wir zeigen.
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
 let karten = null;   // { leicht: Satellit, schwer: Gelände } – nur wenn Kartenbilder laden dürfen
-let relief = null;   // scharfes Relief für die Geländekarte ab Zoomstufe 9
+let details = null;  // scharfe Schichten für die Geländekarte ab Zoomstufe 9 (Relief mit Wasser + feine Schummerung)
+// Die farbige Geländekarte gibt es nur bis Stufe 8. Beim weiteren Hineinzoomen würde man ihre groben
+// Pixel sehen – deshalb zeichnen wir sie dann weich (Weichzeichner) und legen scharfe Schichten
+// ohne Ortsnamen darüber: Flüsse, Seen, Küsten und Berge bleiben scharf, die Farben kommen von unten.
 function reliefPruefen() {
-  if (!relief) return;
-  const an = zustand.stufe === 'schwer' && map.getZoom() >= 8.75;
-  if (an && !map.hasLayer(relief)) relief.addTo(map);
-  if (!an && map.hasLayer(relief)) map.removeLayer(relief);
+  if (!details) return;
+  const z = map.getZoom(), an = zustand.stufe === 'schwer' && z >= 8.75;
+  for (const schicht of details.schichten) {
+    if (an && !map.hasLayer(schicht)) schicht.addTo(map);
+    if (!an && map.hasLayer(schicht)) map.removeLayer(schicht);
+  }
+  const behaelter = details.basis.getContainer && details.basis.getContainer();
+  if (behaelter) behaelter.style.filter = an ? `blur(${Math.min(18, 1.5 * 2 ** (z - 8)).toFixed(1)}px) saturate(1.1)` : '';
 }
 
 // Die Karte hängt an der Schwierigkeit und wird nur auf dem Startbildschirm gewählt.
@@ -988,8 +988,8 @@ function waehleKarte() {
   const an = karten[zustand.stufe], aus = karten[zustand.stufe === 'leicht' ? 'schwer' : 'leicht'];
   if (map.hasLayer(aus)) map.removeLayer(aus);
   if (!map.hasLayer(an)) an.addTo(map);
-  // Wie weit man hineinzoomen darf: Satellit zeigt bis Stufe 14 scharfe Bilder, die Geländekarte bis 12
-  map.setMaxZoom(zustand.stufe === 'leicht' ? 14 : 12);
+  // Wie weit man hineinzoomen darf: Satellit bis Stufe 15, Geländekarte bis 13
+  map.setMaxZoom(zustand.stufe === 'leicht' ? 15 : 13);
   reliefPruefen();
   $('#stufeText').textContent = zustand.stufe === 'leicht'
     ? 'Satellitenbild: Städte, Straßen und Felder sind zu erkennen.'
@@ -1008,7 +1008,10 @@ Promise.all([ladeWelt(), kachelnMoeglich]).then(([welt, kacheln]) => {
     // Geländekarte: Die Grundkarte gibt es nur bis Stufe 8 – darüber wird sie hochgerechnet (etwas unscharf).
     // Ab Stufe 9 legen wir deshalb ein scharfes Relief mit Flüssen und Seen darüber (ebenfalls ohne Ortsnamen).
     const gelaende = L.tileLayer(ESRI + 'World_Physical_Map/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 8, attribution: 'Karte © Esri, US National Park Service' });
-    relief = L.tileLayer(ESRI + 'World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 12, className: 'relief', opacity: 0.85 });
+    details = { basis: gelaende, schichten: [
+      L.tileLayer(ESRI + 'World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 13, className: 'relief', opacity: 0.8 }),
+      L.tileLayer(ESRI + 'Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 16, className: 'relief', opacity: 0.55 })
+    ] };
     map.on('zoomend', reliefPruefen);
     const satellit = L.tileLayer(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 17, attribution: 'Bilder © Esri, Maxar, Earthstar Geographics' });
     karten = { leicht: satellit, schwer: gelaende };
