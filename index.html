@@ -155,7 +155,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @keyframes hoch{from{transform:translateY(30px);opacity:.4}}
 .innen{max-width:560px;margin:0 auto}
 .art{font-size:13px;font-weight:500;color:var(--muted)}
-.ortname{font-size:clamp(24px,6.5vw,36px);line-height:1.05;font-weight:800;margin:2px 0 4px;text-wrap:balance;overflow-wrap:anywhere}
+.ortname{font-size:clamp(24px,6.5vw,36px);line-height:1.08;font-weight:800;margin:2px 0 4px;text-wrap:balance;hyphens:manual}
 .hinweis{color:var(--muted);font-size:15px;margin:0 0 12px}
 .ergebnis{display:flex;gap:10px;margin:8px 0 14px}
 .ergebnis[hidden]{display:none}
@@ -1185,6 +1185,7 @@ function naechsteRunde() {
   $('#art').textContent = { Hauptstadt: 'Wo liegt diese Hauptstadt?', Stadt: 'Wo liegt diese Stadt?', Wahrzeichen: 'Wo steht dieses Wahrzeichen?' }[ort.kategorie];
   $('#ortname').textContent = ort.name;
   zeigeBild(ort);
+  passeNamenAn();
   $('#hinweis').textContent = 'Tippe auf die Karte, um deinen Pin zu setzen. Zoomen mit zwei Fingern.';
   $('#hinweis').hidden = false; $('#ergebnis').hidden = true;
   $('#aktion').disabled = true; $('#aktion').textContent = 'Erst Pin setzen';
@@ -1275,6 +1276,19 @@ $('#aktion').addEventListener('click', () => {
   else if (zustand.phase === 'aufloesung') zustand.nr < zustand.runden ? naechsteRunde() : zeigeEnde();
 });
 $('#los').addEventListener('click', starteSpiel);
+// Lange Namen: Schrift so weit verkleinern, dass jedes Wort in eine Zeile passt und der Name
+// höchstens zwei Zeilen braucht. Erst wenn das selbst bei kleiner Schrift nicht reicht,
+// darf der Browser nach deutschen Silbenregeln trennen (mit Bindestrich) – nie mitten im Buchstabensalat.
+function passeNamenAn() {
+  const el = $('#ortname');
+  el.style.fontSize = ''; el.style.hyphens = el.style.webkitHyphens = 'manual';
+  if (!el.offsetParent) return;   // Blatt gerade nicht sichtbar
+  let groesse = parseFloat(getComputedStyle(el).fontSize);
+  const passt = () => el.scrollWidth <= el.clientWidth + 1 && el.offsetHeight <= groesse * 1.08 * 2 + 3;
+  while (!passt() && groesse > 17) { groesse -= 1; el.style.fontSize = groesse + 'px'; }
+  if (!passt()) el.style.hyphens = el.style.webkitHyphens = 'auto';
+}
+addEventListener('resize', passeNamenAn);
 // Globus-Knopf: zurück zur ganzen Welt
 $('#weltknopf').addEventListener('click', () => startAnsicht(true));
 // Spiel abbrechen: Uhr anhalten und nachfragen
