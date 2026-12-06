@@ -1620,8 +1620,11 @@ $('#wrTeilen').addEventListener('click', async () => {
 });
 $('#wrEinstKnopf').addEventListener('click', () => zeigeEbene('einstellungen'));
 async function multiEinstellungenSpeichern() {
-  if (istHost()) await sb().rpc('lobby_einstellungen', { l: multi.id, e: einstellungenObjekt() });
+  // Erst sofort zurück zum Warteraum (sonst blitzt kurz die Karte auf, solange der Server antwortet),
+  // die neue Auswahl gleich anzeigen – dann speichern und frisch laden.
   zeigeEbene(multi.lobby && multi.lobby.status === 'ende' ? 'ende' : 'warteraum');
+  $('#wrEinst').textContent = zusammenfassungText();
+  if (istHost()) await sb().rpc('lobby_einstellungen', { l: multi.id, e: einstellungenObjekt() });
   ladeLobby();
 }
 $('#wrStart').addEventListener('click', multiSpielStarten);
