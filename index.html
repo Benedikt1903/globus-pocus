@@ -229,7 +229,8 @@ h1 span{color:var(--terrakotta)}
 @keyframes abHoch{from{opacity:0;transform:translateY(14px)}}
 .startkarte{display:flex;flex-direction:column;align-self:stretch;justify-content:space-between;gap:4px;margin:0 auto}
 .startkopf{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.rekordpille{display:flex;align-items:center;gap:6px;flex:none;background:var(--senf);color:var(--ink);border-radius:999px;padding:8px 13px;font-size:14px;font-weight:900;white-space:nowrap;box-shadow:0 3px 0 var(--senf-schatten)}
+.rekordpille{display:flex;align-items:center;gap:6px;flex:none;min-height:44px;border:0;background:var(--senf);color:var(--ink);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:900;white-space:nowrap;box-shadow:0 3px 0 var(--senf-schatten)}
+.rekordpille:active{transform:translateY(2px);box-shadow:0 1px 0 var(--senf-schatten)}
 .startbild{position:relative;margin:14px -14px 0}
 .startbild svg{display:block;width:100%;height:auto}
 .stempel{position:absolute;right:16px;top:-6px;width:74px;height:74px;border-radius:50%;border:3px solid var(--terrakotta);outline:1.5px solid var(--terrakotta);outline-offset:3px;
@@ -250,7 +251,7 @@ h1 span{color:var(--terrakotta)}
     <h2 id="abbruchTitel">Spiel abbrechen?</h2>
     <p class="unter" id="abbruchText">Die Uhr ist angehalten. Wenn du abbrichst, zählt dieses Spiel nicht.</p>
     <button class="knopf" id="weiterspielen" type="button">Weiterspielen</button>
-    <button class="knopf zweit" id="abbrechenJa" type="button">Spiel abbrechen</button>
+    <button class="knopf rot" id="abbrechenJa" type="button" style="margin-top:12px">Spiel abbrechen</button>
   </div>
 </section>
 
@@ -258,7 +259,7 @@ h1 span{color:var(--terrakotta)}
   <div class="karte startkarte">
     <div class="startkopf">
       <div class="profil" id="profil" hidden></div>
-      <span class="rekordpille" title="Dein Rekord auf diesem Gerät (Punkte pro Runde)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M12 14v4M8 20h8M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><span class="sr">Dein Rekord (Punkte pro Runde): </span><span id="rekord">–</span></span>
+      <button class="rekordpille" id="meineSpiele" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M12 14v4M8 20h8M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>Meine Spiele</button>
     </div>
     <div class="startbild" aria-hidden="true">
       <svg viewBox="-170 -84 360 142">
@@ -443,6 +444,62 @@ h1 span{color:var(--terrakotta)}
   </div>
 </section>
 
+
+<style>
+/* Historie: Meine Spiele und Spiel-Details */
+.voll .karte.oben{margin:0 auto auto}
+.hkopf{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.hkopf h2{font-size:30px}
+.hkopf .unter{margin:2px 0 0;font-size:13px}
+.zurueck{width:46px;height:46px;flex:none;border:0;border-radius:50%;background:var(--petrol);color:var(--pergament);display:grid;place-items:center;box-shadow:0 3px 0 var(--petrol-tief)}
+.kacheln{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kachel{border-radius:16px;padding:10px 6px;text-align:center;background:#fffaf0;color:var(--petrol);box-shadow:0 4px 0 var(--pergament-rand)}
+.kachel b{display:block;font:400 26px/1 var(--titel);font-weight:400}
+.kachel small{display:block;margin-top:4px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.kachel.a{background:var(--petrol);color:var(--pergament);box-shadow:0 4px 0 var(--petrol-tief)}
+.kachel.b{background:var(--senf);color:var(--ink);box-shadow:0 4px 0 var(--senf-schatten)}
+.abschnitt{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:20px 0 8px}
+.hliste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.freund{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px 8px 8px;border-radius:16px;background:#fffaf0;box-shadow:0 2px 0 var(--pergament-rand)}
+.ava{width:34px;height:34px;border-radius:50%;background:var(--f,var(--petrol));color:#fff;display:grid;place-items:center;font:400 16px/1 var(--titel);text-shadow:0 1px 2px rgb(0 0 0/.45)}
+.freund .wer{font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.balkenbilanz{display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:5px;background:var(--pergament2)}
+.balkenbilanz i:first-child{background:var(--petrol)}.balkenbilanz i:last-child{background:var(--terrakotta)}
+.bilanz{font:400 20px var(--titel);color:var(--petrol);white-space:nowrap}
+.bilanz .n{color:var(--terrakotta)}.bilanz .tr{color:#9a8a72}
+.spielzeile{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-radius:16px;background:#fffaf0;padding:9px 12px 9px 9px;box-shadow:0 2px 0 var(--pergament-rand);color:var(--ink)}
+.spielzeile:active{transform:translateY(2px);box-shadow:none}
+.platz{width:44px;height:44px;border-radius:12px;display:grid;place-content:center;text-align:center;font:400 18px/1 var(--titel);background:var(--petrol);color:var(--pergament)}
+.platz small{display:block;font-size:9px;letter-spacing:.04em}
+.platz.p1{background:var(--senf);color:var(--ink)}
+.platz.solo{background:var(--pergament2);color:var(--muted);font-size:12px}
+.sz-t{font-weight:900;font-size:15px;line-height:1.25}
+.sz-u{font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sz-p{font:400 19px var(--titel);color:var(--petrol);white-space:nowrap}
+.rundenhist{list-style:none;margin:0;padding:0}
+.rundenhist li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1.5px dashed var(--pergament-rand)}
+.rundenhist .nr{font:400 14px var(--titel);color:#9a8a72}
+.rundenhist .o{font-weight:900}
+.rundenhist .d{font-size:12px;font-weight:700;color:var(--muted)}
+.rundenhist .p{font:400 17px var(--titel);color:var(--petrol);white-space:nowrap}
+.rundenhist .p.top{color:var(--terrakotta)}
+.leer{text-align:center;color:var(--muted);font-weight:700;padding:28px 10px;line-height:1.45}
+.solosumme{font:400 52px/1 var(--titel);color:var(--terrakotta);text-shadow:0 4px 0 var(--ink);margin:4px 0 6px}
+</style>
+<section class="ebene voll" id="historie" aria-label="Meine Spiele">
+  <div class="karte oben">
+    <div class="hkopf"><button class="zurueck" id="histZurueck" type="button" aria-label="Zurück"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Meine Spiele</h2></div>
+    <div id="histInhalt"></div>
+    <p class="klein mitte">Rekord auf diesem Gerät: <span id="rekord">–</span></p>
+  </div>
+</section>
+<section class="ebene voll" id="spielDetail" aria-label="Spiel-Details">
+  <div class="karte oben">
+    <div class="hkopf"><button class="zurueck" id="detailZurueck" type="button" aria-label="Zurück zu Meine Spiele"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div><h2 id="detailTitel">Spiel</h2><p class="unter" id="detailUnter"></p></div></div>
+    <div id="detailInhalt"></div>
+  </div>
+</section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
@@ -1212,7 +1269,7 @@ const zielIcon = L.divIcon({ className: '', html: markerSvg('zielKopf', '#0d4f23
 // Eigener Rekord pro Schwierigkeit, damit "Leicht" und "Schwer" fair getrennt bleiben
 const REKORD = () => 'geoguesser-rekord-1000' + (karten ? '-' + zustand.stufe : '');
 const leseRekord = () => { try { return JSON.parse(localStorage.getItem(REKORD())) || null; } catch (e) { return null; } };
-const zeigeRekord = () => { const r = leseRekord(); $('#rekord').textContent = r ? zahl(r.schnitt) + ' Pkt' : '–'; };
+const zeigeRekord = () => { const r = leseRekord(); $('#rekord').textContent = r ? zahl(r.schnitt) + ' Pkt pro Runde' : 'noch keiner'; };
 zeigeRekord();
 $('#ortZahl').textContent = ORTE.length;
 
@@ -1260,8 +1317,10 @@ function zeigeZusammenfassung() {
 }
 const oeffneEinstellungen = () => { $('#start').classList.remove('an'); $('#einstellungen').classList.add('an'); };
 const schliesseEinstellungen = () => {
-  $('#einstellungen').classList.remove('an');
+  // In der Lobby schaltet multiEinstellungenSpeichern in einem Schritt auf den Warteraum um –
+  // so liegt nie ein Moment ohne Bildschirm dazwischen, in dem die Karte durchscheint.
   if (multi.aktiv) { multiEinstellungenSpeichern(); return; }
+  $('#einstellungen').classList.remove('an');
   $('#start').classList.add('an');
 };
 $('#einstellungenKnopf').addEventListener('click', oeffneEinstellungen);
@@ -1445,6 +1504,16 @@ function zeigeEnde() {
     `<li><span>${i + 1}</span><span>${esc(r.ort.name)}</span><span class="km">${r.km === null ? '–' : esc(kmText(r.km))}</span><span class="p">${zahl(r.p)}</span></li>`).join('');
   zeigeRekord();
   $('#ende').classList.add('an');
+  soloSpeichern();
+}
+// Angemeldet? Dann landet das Spiel in der Historie („Meine Spiele“). Gäste: nur der Rekord auf dem Gerät.
+function soloSpeichern() {
+  if (!(window.GP && GP.profil && GP.profil()) || !sb()) return;
+  sb().rpc('solo_speichern', {
+    e: einstellungenObjekt(),
+    ortsliste: zustand.ergebnisse.map(r => r.ort.id),
+    runden: zustand.ergebnisse.map(r => ({ km: r.km === null ? null : Math.round(r.km * 10) / 10, p: r.p }))
+  }).then(({ error }) => { if (error) console.warn('Historie: Spiel nicht gespeichert', error.message); });
 }
 
 $('#aktion').addEventListener('click', () => {
@@ -1502,7 +1571,7 @@ window.GP = window.GP || {};
 const multi = { aktiv: false, id: null, lobby: null, spieler: [], ich: null, kanal: null, versatz: 0, angezeigt: null, tipps: [], beendet: 0 };
 const istHost = () => !!(multi.lobby && multi.lobby.host_id === multi.ich);
 const sb = () => GP.sb && GP.sb();
-const EBENEN = ['start', 'einstellungen', 'ende', 'konto', 'lobbymenue', 'warteraum', 'abbruch'];
+const EBENEN = ['start', 'einstellungen', 'ende', 'konto', 'lobbymenue', 'warteraum', 'abbruch', 'historie', 'spielDetail'];
 function zeigeEbene(id) { EBENEN.forEach(e => $('#' + e).classList.toggle('an', e === id)); }
 const einstellungenObjekt = () => Object.fromEntries(FELDER.map(f => [f, zustand[f]]));
 const farbNadel = f => L.divIcon({ className: '', iconSize: [30, 42], iconAnchor: [15, 40], html:
@@ -1787,9 +1856,122 @@ GP.authBereit = () => {
   if (GP.profil()) trittBei(lobbyAusLink);
   else { multi.nachLogin = lobbyAusLink; GP.oeffneKonto('anmelden', `Du bist zur Lobby ${lobbyAusLink} eingeladen. Melde dich an oder leg dir ein Profil an, dann geht's los.`); }
 };
+
+// ===== 10. Historie: Meine Spiele =====
+// Gespeichert wird auf dem Server (Tabellen spiele + spiel_teilnehmer). Lobby-Spiele archiviert der
+// Server selbst beim Spielende, Solo-Spiele schickt soloSpeichern(). Hier wird nur gelesen und angezeigt.
+const KAT_NAME = { alle: 'Gemischt', Hauptstadt: 'Hauptstädte', Stadt: 'Städte', Wahrzeichen: 'Wahrzeichen' };
+let historie = [];
+const datumText = d => {
+  const t = new Date(d), heute = new Date(), gestern = new Date(Date.now() - 864e5);
+  const uhr = t.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const tag = t.toDateString() === heute.toDateString() ? 'Heute' : t.toDateString() === gestern.toDateString() ? 'Gestern'
+    : t.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + (t.getFullYear() === heute.getFullYear() ? '' : t.getFullYear());
+  return tag + ', ' + uhr;
+};
+const avaHtml = (name, farbe) => `<span class="ava" style="--f:${/^#[0-9a-f]{6}$/i.test(farbe) ? farbe : '#0f5a66'}" aria-hidden="true">${esc([...(name || '?')][0].toUpperCase())}</span>`;
+const einstText = (sp) => { const e = sp.einstellungen || {};
+  return [KAT_NAME[e.kat] || 'Gemischt', sp.orte.length + ' Runden', (e.zeit || 45) + ' s'].join(' · '); };
+const ichIn = sp => sp.spiel_teilnehmer.find(t => t.profil_id === GP.profil().id);
+
+async function oeffneHistorie() {
+  if (!(window.GP && GP.profil && GP.profil())) {
+    multi.nachLogin = 'historie';
+    GP.oeffneKonto('anmelden', 'Melde dich an, damit deine Spiele gespeichert werden – dann siehst du hier deine Historie und deine Bilanz gegen Freunde.');
+    return;
+  }
+  zeigeEbene('historie');
+  const box = $('#histInhalt');
+  box.innerHTML = '<p class="leer">Lade deine Spiele …</p>';
+  const { data, error } = await sb().from('spiele')
+    .select('id, art, lobby_code, einstellungen, orte, gespielt_am, spiel_teilnehmer(profil_id, name, farbe, punkte, platz, runden)')
+    .order('gespielt_am', { ascending: false }).limit(300);
+  if (error) { box.innerHTML = `<p class="leer">Die Historie konnte nicht geladen werden.<br>${esc(error.message)}</p>`; return; }
+  historie = (data || []).filter(sp => ichIn(sp));
+  zeigeHistorie();
+}
+
+function zeigeHistorie() {
+  const box = $('#histInhalt');
+  if (!historie.length) {
+    box.innerHTML = '<p class="leer">Noch keine Spiele gespeichert.<br>Ab jetzt landet hier jedes Spiel, das du angemeldet zu Ende spielst – allein oder mit Freunden.</p>';
+    return;
+  }
+  // Kennzahlen: Spiele, Siege (Lobby-Spiele mit mindestens 2 Spielern, Platz 1), Ø Punkte pro Runde
+  let siege = 0, punkte = 0, runden = 0;
+  const freunde = new Map();
+  for (const sp of historie) {
+    const ich = ichIn(sp);
+    punkte += ich.punkte; runden += sp.orte.length;
+    const andere = sp.spiel_teilnehmer.filter(t => t.profil_id !== ich.profil_id);
+    if (sp.art !== 'lobby' || !andere.length) continue;
+    if (ich.platz === 1) siege++;
+    // Bilanz gegen jeden Mitspieler: besser platziert = Sieg, schlechter = Niederlage, gleich = Unentschieden
+    for (const o of andere) {
+      const f = freunde.get(o.profil_id) || { name: o.name, farbe: o.farbe, s: 0, n: 0, u: 0 };
+      if (ich.platz < o.platz) f.s++; else if (ich.platz > o.platz) f.n++; else f.u++;
+      freunde.set(o.profil_id, f);   // neueste Spiele kommen zuerst – Name und Farbe von dort
+    }
+  }
+  const schnitt = runden ? Math.round(punkte / runden) : 0;
+  let html = `<div class="kacheln">
+    <div class="kachel a"><b>${zahl(historie.length)}</b><small>${historie.length === 1 ? 'Spiel' : 'Spiele'}</small></div>
+    <div class="kachel b"><b>${zahl(siege)}</b><small>${siege === 1 ? 'Sieg' : 'Siege'}</small></div>
+    <div class="kachel"><b>${zahl(schnitt)}</b><small>Ø pro Runde</small></div></div>`;
+  const liste = [...freunde.values()].sort((a, b) => (b.s + b.n + b.u) - (a.s + a.n + a.u)).slice(0, 10);
+  if (liste.length) {
+    html += '<div class="abschnitt">Gegen deine Freunde · Siege : Niederlagen</div><ul class="hliste">' + liste.map(f => {
+      const ges = f.s + f.n || 1;
+      return `<li class="freund">${avaHtml(f.name, f.farbe)}<div style="min-width:0"><div class="wer">${esc(f.name)}</div>
+        <div class="balkenbilanz" aria-hidden="true"><i style="width:${Math.round(f.s / ges * 100)}%"></i><i style="flex:1"></i></div></div>
+        <span class="bilanz">${f.s}<span class="tr"> : </span><span class="n">${f.n}</span></span></li>`;
+    }).join('') + '</ul>';
+  }
+  html += '<div class="abschnitt">Letzte Spiele</div><ul class="hliste">' + historie.slice(0, 40).map((sp, i) => {
+    const ich = ichIn(sp), andere = sp.spiel_teilnehmer.filter(t => t !== ich);
+    const solo = sp.art === 'solo' || !andere.length;
+    const platz = solo ? '<span class="platz solo">SOLO</span>' : `<span class="platz${ich.platz === 1 ? ' p1' : ''}"><small>PLATZ</small>${ich.platz}</span>`;
+    const wer = sp.art === 'solo' ? 'Allein · ' + einstText(sp)
+      : andere.length ? 'Lobby · mit ' + andere.map(t => esc(t.name)).join(', ') : 'Lobby · allein';
+    return `<li><button class="spielzeile" type="button" data-i="${i}">${platz}<span style="min-width:0"><span class="sz-t" style="display:block">${datumText(sp.gespielt_am)}</span><span class="sz-u" style="display:block">${wer}</span></span><span class="sz-p">${zahl(ich.punkte)}</span></button></li>`;
+  }).join('') + '</ul>';
+  box.innerHTML = html;
+}
+
+function zeigeSpielDetail(sp) {
+  const ich = ichIn(sp), alle = [...sp.spiel_teilnehmer].sort((a, b) => (a.platz || 99) - (b.platz || 99) || b.punkte - a.punkte);
+  const mehrere = alle.length > 1;
+  $('#detailTitel').textContent = datumText(sp.gespielt_am);
+  $('#detailUnter').textContent = (sp.art === 'lobby' ? 'Lobby ' + (sp.lobby_code || '') : 'Allein') + ' · ' + einstText(sp);
+  let html = mehrere
+    ? '<ol class="liste" style="max-height:none;margin:0 0 6px">' + alle.map(t => `<li><span>${t.platz}</span><span>${punktHtml(t.farbe)} ${esc(t.name)}${t === ich ? ' <small style="color:var(--muted)">(du)</small>' : ''}</span><span class="km"></span><span class="p">${zahl(t.punkte)}</span></li>`).join('') + '</ol>'
+    : `<div class="solosumme">${zahl(ich.punkte)}</div><p class="unter" style="margin-top:0">Punkte · ${zahl(Math.round(ich.punkte / sp.orte.length))} pro Runde</p>`;
+  html += '<div class="abschnitt">Runde für Runde</div><ol class="rundenhist">' + sp.orte.map((id, i) => {
+    const ort = ORTE.find(o => o.id === id), r = (ich.runden || [])[i] || { km: null, p: 0 };
+    let zeile = 'Du: ' + (r.km === null || r.km === undefined ? 'kein Tipp' : kmText(r.km));
+    if (mehrere) {   // Wer war in dieser Runde am nächsten dran?
+      const beste = alle.map(t => ({ t, r: (t.runden || [])[i] || { p: 0 } })).sort((a, b) => (b.r.p || 0) - (a.r.p || 0))[0];
+      if (beste && beste.r.p > 0) zeile += ' · Beste: ' + (beste.t === ich || (beste.r.p === r.p) ? 'du' : esc(beste.t.name) + ' · ' + kmText(beste.r.km));
+    }
+    return `<li><span class="nr">${i + 1}</span><div style="min-width:0"><div class="o">${esc(ort ? ort.name : id)}</div><div class="d">${zeile}</div></div><span class="p${r.p >= 950 ? ' top' : ''}">+${zahl(r.p || 0)}</span></li>`;
+  }).join('') + '</ol>';
+  $('#detailInhalt').innerHTML = html;
+  zeigeEbene('spielDetail');
+  $('#spielDetail').scrollTop = 0;
+}
+
+$('#meineSpiele').addEventListener('click', oeffneHistorie);
+$('#histZurueck').addEventListener('click', () => zeigeEbene('start'));
+$('#detailZurueck').addEventListener('click', () => zeigeEbene('historie'));
+$('#histInhalt').addEventListener('click', e => {
+  const b = e.target.closest('.spielzeile');
+  if (b) zeigeSpielDetail(historie[+b.dataset.i]);
+});
+
 GP.nachAnmeldung = () => {
   const ziel = multi.nachLogin; multi.nachLogin = null;
   if (ziel === 'menue') { $('#lobbyFehler').textContent = ''; zeigeEbene('lobbymenue'); }
+  else if (ziel === 'historie') oeffneHistorie();
   else if (ziel) trittBei(ziel);
 };
 }
