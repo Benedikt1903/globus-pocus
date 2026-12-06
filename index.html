@@ -124,6 +124,33 @@ button:focus-visible{outline:3px solid var(--terrakotta);outline-offset:3px}
 .knopf.zweit{min-height:54px;background:#fffaf0;border:2px solid var(--pergament-rand);color:var(--petrol);font-size:19px;box-shadow:0 5px 0 var(--pergament-rand);margin-top:12px}
 .karte .knopf.rot{margin-top:12px}
 </style>
+
+<style>
+/* Emojis an Mitspieler (nur in der Lobby): Smiley-Knopf im Blatt = an alle (auch beim Raten),
+   bei der Auflösung einen fremden Pin antippen = gezielt an diese Person (klebt an ihrem Pin). */
+.emojiknopf{width:48px;height:48px;flex:none;border:0;border-radius:50%;background:var(--senf);color:var(--ink);display:grid;place-items:center;box-shadow:0 4px 0 var(--senf-schatten)}
+.emojiknopf[hidden]{display:none}
+.emojileiste{position:fixed;right:max(10px,env(safe-area-inset-right));z-index:650;max-width:calc(100vw - 20px);background:#fffaf0;border-radius:20px;padding:8px;
+  box-shadow:0 5px 0 var(--pergament-rand),0 10px 24px rgb(0 0 0/.25);animation:aufgehen .18s ease-out}
+.emojileiste[hidden]{display:none}
+@keyframes aufgehen{from{transform:translateY(8px) scale(.96);opacity:0}}
+.el-titel{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:2px 6px 6px}
+.el-reihe{display:flex;flex-wrap:wrap;gap:2px}
+.el-reihe button{width:44px;height:44px;border:0;border-radius:50%;background:transparent;font-size:27px;line-height:1;display:grid;place-items:center;padding:0}
+.el-reihe button:disabled{opacity:.35}
+.emojiflug{position:fixed;inset:0;pointer-events:none;z-index:640;overflow:hidden}
+.flug{position:absolute;display:flex;align-items:center;gap:6px;animation:fliegen 2.8s ease-out forwards}
+.flug b{font-size:44px;line-height:1;font-weight:400}
+.flug span{background:rgb(7 44 51/.85);color:var(--pergament);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+@keyframes fliegen{0%{transform:translateY(0) scale(.4);opacity:0}12%{transform:translateY(-20px) scale(1.15);opacity:1}25%{transform:translateY(-50px) scale(1)}80%{opacity:1}100%{transform:translateY(-280px) scale(.9);opacity:0}}
+.pinsticker{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fffaf0;box-shadow:0 2px 0 var(--pergament-rand),0 3px 8px rgb(0 0 0/.3);font-size:21px;line-height:1;animation:kleben .35s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes kleben{from{transform:scale(2.2) rotate(-25deg);opacity:0}}
+</style>
+<div class="emojileiste" id="emojiLeiste" hidden role="dialog" aria-label="Emoji senden">
+  <div class="el-titel" id="emojiTitel">An alle</div>
+  <div class="el-reihe" id="emojiReihe"></div>
+</div>
+<div class="emojiflug" id="emojiFlug" aria-live="polite"></div>
 <style>
 /* Bild zum Ort: kleines Vorschaubild neben dem Namen, damit die Karte Platz hat.
    Antippen öffnet die Großansicht über dem ganzen Bildschirm. */
@@ -153,6 +180,7 @@ button:focus-visible{outline:3px solid var(--terrakotta);outline-offset:3px}
         <div class="ortname" id="ortname">–</div>
         <div class="quelle" id="ortbildQuelle"></div>
       </div>
+      <button class="emojiknopf" id="emojiKnopf" type="button" hidden aria-label="Emoji an die Mitspieler schicken"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 14.5c1 1.4 2.4 2 4 2s3-.6 4-2"/><circle cx="9" cy="10" r=".7" fill="currentColor"/><circle cx="15" cy="10" r=".7" fill="currentColor"/></svg></button>
     </div>
     <p class="hinweis" id="hinweis">Tippe auf die Karte, um deinen Pin zu setzen.</p>
     <div class="mitspieler" id="mitspieler" hidden></div>
@@ -504,7 +532,7 @@ h1 span{color:var(--terrakotta)}
    beim Loslassen federt er mit einem kleinen Überschwinger zurück (0,25 s).
    Die Klasse "gedrueckt" setzt ein kleines Skript – so ist der Effekt auch bei ganz kurzen
    Tipps sichtbar und funktioniert auf dem iPhone (dort greift :active sonst oft nicht). */
-.knopf,.rekordpille,.zurueck,.hudknopf,.weltknopf,.spielzeile,.chips button,.farben button,.reiter button,.profil button,.ortbild,.codezeile .knopf{
+.knopf,.rekordpille,.zurueck,.hudknopf,.weltknopf,.spielzeile,.chips button,.farben button,.reiter button,.profil button,.ortbild,.codezeile .knopf,.emojiknopf,.el-reihe button{
   transition:transform .25s cubic-bezier(.34,1.9,.5,1),box-shadow .25s cubic-bezier(.34,1.9,.5,1)}
 .gedrueckt{transition-duration:.05s!important;transition-timing-function:ease-out!important}
 .knopf.gedrueckt{transform:translateY(5px);box-shadow:0 1px 0 var(--senf-schatten)}
@@ -515,11 +543,13 @@ h1 span{color:var(--terrakotta)}
 .spielzeile.gedrueckt{transform:translateY(2px);box-shadow:0 0 0 var(--pergament-rand)}
 .chips button.gedrueckt,.farben button.gedrueckt,.reiter button.gedrueckt,.profil button.gedrueckt{transform:scale(.93)}
 .ortbild.gedrueckt{transform:rotate(-3deg) scale(.95)}
+.emojiknopf.gedrueckt{transform:translateY(3px);box-shadow:0 1px 0 var(--senf-schatten)}
+.el-reihe button.gedrueckt{transform:scale(.8)}
 </style>
 <script>
 // Drück-Gefühl: Klasse "gedrueckt" beim Antippen setzen und frühestens nach 0,11 s wieder entfernen
 (() => {
-  const ZIELE = '.knopf, .rekordpille, .zurueck, .hudknopf, .weltknopf, .spielzeile, .chips button, .farben button, .reiter button, .profil button, .ortbild';
+  const ZIELE = '.knopf, .rekordpille, .zurueck, .hudknopf, .weltknopf, .spielzeile, .chips button, .farben button, .reiter button, .profil button, .ortbild, .emojiknopf, .el-reihe button';
   document.addEventListener('pointerdown', e => {
     const b = e.target.closest(ZIELE);
     if (!b || b.disabled) return;
@@ -1398,6 +1428,7 @@ const leseZuletzt = () => { try { return JSON.parse(localStorage.getItem(ZULETZT
 const merkeZuletzt = ids => { try { localStorage.setItem(ZULETZT, JSON.stringify([...ids, ...leseZuletzt().filter(i => !ids.includes(i))].slice(0, 250))); } catch (e) {} };
 
 function starteSpiel() {
+  if (typeof zeigeEmojiKnopf === 'function') zeigeEmojiKnopf();
   const pool = ORTE.filter(o => zustand.kat === 'alle' || o.kategorie === zustand.kat);
   // Orte, die du zuletzt hattest, kommen erst wieder dran, wenn die anderen aufgebraucht sind
   const zuletzt = new Set(leseZuletzt());
@@ -1655,6 +1686,7 @@ async function trittBei(code) {
   multi.kanal = sb().channel('lobby-' + id)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'lobbies', filter: 'id=eq.' + id }, () => ladeLobby())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'lobby_spieler', filter: 'lobby_id=eq.' + id }, () => ladeLobby())
+    .on('broadcast', { event: 'emoji' }, ({ payload }) => zeigeEmoji(payload))
     .subscribe(status => { if (status === 'SUBSCRIBED') ladeLobby(); });
   await ladeLobby();
 }
@@ -1756,7 +1788,7 @@ function starteMultiRunde() {
   zeigeEbene(null);
   $('#hud').classList.add('an'); $('#blatt').classList.add('an');
   $('#rundenliste').hidden = true;
-  naechsteRunde();
+  naechsteRunde(); zeigeEmojiKnopf(); schliesseEmojis();
   // Der Server bestimmt den Start der Runde – umgerechnet auf die Uhr dieses Handys
   zustand.ende = new Date(l.runde_start).getTime() - multi.versatz + zustand.zeit * 1000;
   tick();
@@ -1814,7 +1846,7 @@ async function multiAufloesung() {
   const { data } = await sb().from('tipps').select('profil_id, lat, lng, km, punkte').eq('lobby_id', multi.id).eq('runde', l.runde);
   if (multi.lobby.status !== 'aufloesung' || multi.lobby.runde !== l.runde) return;
   multi.tipps = data || [];
-  spielLayer.clearLayers();
+  spielLayer.clearLayers(); multi.pinPos = {}; multi.sticker = {}; schliesseEmojis();
   zeichneZone(ort);
   const ziel = L.latLng(ort.lat, ort.lng), punkte = [ziel];
   L.marker(ziel, { icon: zielIcon, interactive: false, zIndexOffset: 1000 }).addTo(spielLayer);
@@ -1822,8 +1854,11 @@ async function multiAufloesung() {
     if (t.lat === null || t.lng === null) continue;
     const sp = multi.spieler.find(x => x.id === t.profil_id) || { name: '?', farbe: '#888888' };
     const pos = L.latLng(t.lat, t.lng), ab = zielAbstand(pos, ort);
-    L.marker(pos, { icon: farbNadel(sp.farbe), interactive: false, zIndexOffset: t.profil_id === multi.ich ? 500 : 0 }).addTo(spielLayer)
+    const fremd = t.profil_id !== multi.ich;
+    multi.pinPos[t.profil_id] = pos;
+    const m = L.marker(pos, { icon: farbNadel(sp.farbe), interactive: fremd, zIndexOffset: fremd ? 0 : 500 }).addTo(spielLayer)
       .bindTooltip(esc(sp.name), { permanent: true, direction: 'top', offset: [0, -40], className: 'pinname' });
+    if (fremd) m.on('click', () => oeffneEmojis(t.profil_id));   // fremden Pin antippen = Emoji an diese Person
     if (ab.km > 0) L.polyline([pos, ab.punkt], { color: sp.farbe, weight: 2.5, opacity: .9, dashArray: '6 8', interactive: false }).addTo(spielLayer);
     punkte.push(pos, ab.punkt);
   }
@@ -1832,7 +1867,7 @@ async function multiAufloesung() {
   $('#hinweis').hidden = true; $('#mitspieler').hidden = true; $('#ergebnis').hidden = false;
   $('#entfernung').textContent = !ich || ich.km === null ? 'kein Tipp' : kmText(ich.km);
   zaehleHoch($('#rundenpunkte'), ich ? ich.punkte : 0);
-  zeigeRundenliste();
+  zeigeRundenliste(); zeigeEmojiKnopf();
   const oben = $('#hud').offsetHeight + 30, unten = $('#blatt').offsetHeight + 30;
   map.fitBounds(L.latLngBounds(punkte), { paddingTopLeft: [40, oben], paddingBottomRight: [40, unten], maxZoom: punkte.length > 1 ? 6 : 4, animate: false });
 }
@@ -1871,6 +1906,7 @@ function lobbyAufraeumen() {
   clearInterval(zustand.uhr); zustand.phase = 'start';
   $('#hud').classList.remove('an', 'knapp'); $('#blatt').classList.remove('an');
   $('#mitspieler').hidden = $('#rundenliste').hidden = true;
+  zeigeEmojiKnopf(); schliesseEmojis();
   spielLayer.clearLayers(); startAnsicht();
   history.replaceState(null, '', location.pathname);
   ladeEinstellungen(); waehleKarte(); zeigeZusammenfassung(); zeigeRekord();
@@ -1889,6 +1925,71 @@ GP.authBereit = () => {
   if (GP.profil()) trittBei(lobbyAusLink);
   else { multi.nachLogin = lobbyAusLink; GP.oeffneKonto('anmelden', `Du bist zur Lobby ${lobbyAusLink} eingeladen. Melde dich an oder leg dir ein Profil an, dann geht's los.`); }
 };
+
+// ===== 11. Emojis an Mitspieler =====
+// Laufen über den Echtzeit-Kanal der Lobby („Broadcast“) – nichts davon landet in der Datenbank.
+// Feste Auswahl, höchstens ein Emoji alle 2,5 Sekunden pro Spieler.
+const EMOJIS = ['😂', '🤡', '😱', '🔥', '👀', '🎯', '🖕'];
+const EMOJI_PAUSE = 2500;
+let emojiZiel = null, emojiZuletzt = 0;
+const emojiEmpfangen = {};
+$('#emojiReihe').innerHTML = EMOJIS.map(e => `<button type="button" data-e="${e}" aria-label="${e} senden">${e}</button>`).join('');
+function zeigeEmojiKnopf() { $('#emojiKnopf').hidden = !(multi.aktiv && multi.spieler.length > 1); }
+function schliesseEmojis() { $('#emojiLeiste').hidden = true; emojiZiel = null; }
+function oeffneEmojis(an) {
+  if (!multi.aktiv) return;
+  emojiZiel = an || null;
+  const sp = an && multi.spieler.find(x => x.id === an), t = an && multi.tipps.find(x => x.profil_id === an);
+  $('#emojiTitel').textContent = sp ? `An ${sp.name}` + (t && t.km > 0 ? ` · ${kmText(t.km)} daneben` : '') : 'An alle';
+  const l = $('#emojiLeiste');
+  l.style.bottom = ($('#blatt').classList.contains('an') ? $('#blatt').offsetHeight : 0) + 12 + 'px';
+  l.hidden = false;
+}
+$('#emojiKnopf').addEventListener('click', () => $('#emojiLeiste').hidden || emojiZiel ? oeffneEmojis(null) : schliesseEmojis());
+// Tipp außerhalb schließt die Leiste (ein Tipp auf einen fremden Pin öffnet sie gleich wieder – gezielt)
+document.addEventListener('pointerdown', e => {
+  if (!$('#emojiLeiste').hidden && !e.target.closest('#emojiLeiste, #emojiKnopf')) schliesseEmojis();
+}, true);
+$('#emojiReihe').addEventListener('click', e => {
+  const b = e.target.closest('button[data-e]');
+  if (!b || !multi.kanal) return;
+  if (Date.now() - emojiZuletzt < EMOJI_PAUSE) return;
+  emojiZuletzt = Date.now();
+  const payload = { von: multi.ich, e: b.dataset.e, an: emojiZiel };
+  multi.kanal.send({ type: 'broadcast', event: 'emoji', payload });
+  zeigeEmoji(payload, true);
+  schliesseEmojis();
+  // Kurze Pause sichtbar machen: Emojis ausgegraut, bis man wieder darf
+  $('#emojiReihe').querySelectorAll('button').forEach(x => x.disabled = true);
+  setTimeout(() => $('#emojiReihe').querySelectorAll('button').forEach(x => x.disabled = false), EMOJI_PAUSE);
+});
+function zeigeEmoji(p, selbst) {
+  if (!p || !EMOJIS.includes(p.e) || !multi.aktiv) return;
+  const von = multi.spieler.find(x => x.id === p.von);
+  if (!von) return;
+  if (!selbst) {   // Bremse auch beim Empfang – falls jemand an der Seite herumspielt
+    if (Date.now() - (emojiEmpfangen[p.von] || 0) < 1500) return;
+    emojiEmpfangen[p.von] = Date.now();
+  }
+  const an = p.an && multi.spieler.find(x => x.id === p.an);
+  const wer = p.von === multi.ich ? 'Du' : von.name;
+  emojiFlug(p.e, an ? `${wer} → ${an.id === multi.ich ? 'dich' : an.name}` : wer);
+  // Gezielt bei der Auflösung: das Emoji klebt für alle sichtbar am Pin der Person
+  if (an && zustand.phase === 'aufloesung' && multi.pinPos && multi.pinPos[an.id]) {
+    const n = multi.sticker[an.id] = (multi.sticker[an.id] || 0) + 1;
+    L.marker(multi.pinPos[an.id], { interactive: false, zIndexOffset: 2000, icon: L.divIcon({ className: '', iconSize: [34, 34],
+      iconAnchor: [-2 - (n - 1) * 26, 50], html: `<span class="pinsticker">${p.e}</span>` }) }).addTo(spielLayer);
+  }
+}
+function emojiFlug(e, text) {
+  const el = document.createElement('div');
+  el.className = 'flug';
+  el.style.left = (12 + Math.random() * 60) + 'px';
+  el.style.bottom = ($('#blatt').classList.contains('an') ? $('#blatt').offsetHeight : 40) + 16 + 'px';
+  el.innerHTML = `<b>${e}</b><span>${esc(text)}</span>`;
+  $('#emojiFlug').appendChild(el);
+  setTimeout(() => el.remove(), 2900);
+}
 
 // ===== 10. Historie: Meine Spiele =====
 // Gespeichert wird auf dem Server (Tabellen spiele + spiel_teilnehmer). Lobby-Spiele archiviert der
