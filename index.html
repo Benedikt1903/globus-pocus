@@ -144,12 +144,13 @@ h2{font-size:32px;line-height:1.05;font-weight:800;margin:0}
 <section class="ebene an" id="start">
   <div class="karte">
     <h1>Globus <span>Pocus</span></h1>
-    <p class="unter">Prototyp für einen Spieler. Finde den Ort auf der Weltkarte, bevor die Zeit abläuft – je näher, desto mehr Punkte.</p>
+    <div class="profil" id="profil" hidden></div>
+    <p class="unter">Finde den Ort auf der Weltkarte, bevor die Zeit abläuft – je näher, desto mehr Punkte.</p>
     <div class="rekord"><span>Dein Rekord auf diesem Gerät</span><strong id="rekord">noch keiner</strong></div>
     <button class="knopf" id="los" disabled>Karte lädt …</button>
     <button class="knopf zweit" id="einstellungenKnopf">Einstellungen</button>
     <p class="auswahl">Aktuell: <span id="zusammenfassung">Gemischt · 10 Runden · 45 s</span></p>
-    <p class="klein">Profile und Multiplayer folgen in den nächsten Phasen. Kartendaten: Natural Earth.</p>
+    <p class="klein">Mit Freunden spielen folgt in der nächsten Phase. Kartendaten: Natural Earth.</p>
   </div>
 </section>
 
@@ -191,6 +192,50 @@ h2{font-size:32px;line-height:1.05;font-weight:800;margin:0}
 @keyframes stecken{from{transform:translateY(-14px);opacity:.3}}
 
 </style>
+
+<style>
+/* Profil-Leiste auf dem Startbildschirm und Anmelde-Bildschirm */
+.profil{display:flex;align-items:center;gap:10px;margin:14px 0 0;padding:6px 6px 6px 14px;border-radius:14px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.profil[hidden]{display:none}
+.profil .punkt{width:14px;height:14px;border-radius:50%;background:var(--f);flex:none;box-shadow:0 0 0 2px var(--panel),0 0 0 3px var(--linie)}
+.profil .wer{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profil button{border:0;background:transparent;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:0 10px;min-height:40px;white-space:nowrap}
+.reiter{display:flex;background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:14px;padding:4px;margin:16px 0 18px}
+.reiter button{flex:1;min-height:42px;border:0;border-radius:10px;background:transparent;font-weight:500}
+.reiter button[aria-selected=true]{background:var(--panel);box-shadow:0 1px 4px rgb(0 0 0/.18);font-weight:700}
+.feld{display:block;margin:0 0 14px}
+.feld>span{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-bottom:6px}
+.feld input{width:100%;min-height:50px;border:2px solid var(--linie);border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-size:18px;padding:0 14px}
+.feld input:focus{outline:none;border-color:var(--gold)}
+.feld input.pin{letter-spacing:.45em;font-variant-numeric:tabular-nums}
+.status{display:block;font-size:13px;min-height:1.3em;margin-top:4px}
+.status.ja{color:#1f9d4c}.status.nein,.fehler{color:var(--koralle)}
+.fehler{font-weight:500;min-height:1.4em;margin:0 0 10px}
+.farben{display:flex;flex-wrap:wrap;gap:10px}
+.farben button{width:42px;height:42px;border-radius:50%;border:0;background:var(--f);box-shadow:0 0 0 3px var(--panel),0 0 0 5px transparent}
+.farben button[aria-pressed=true]{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--ink)}
+</style>
+<section class="ebene" id="konto" aria-label="Anmelden">
+  <div class="karte">
+    <h2 id="kontoTitel">Anmelden</h2>
+    <div class="reiter" role="tablist">
+      <button type="button" role="tab" data-modus="anmelden" aria-selected="true">Anmelden</button>
+      <button type="button" role="tab" data-modus="anlegen" aria-selected="false">Profil anlegen</button>
+    </div>
+    <form id="kontoForm" novalidate>
+      <label class="feld"><span>Name</span>
+        <input id="kName" maxlength="20" autocomplete="username" autocapitalize="words" spellcheck="false" required>
+        <small class="status" id="nameStatus"></small></label>
+      <label class="feld"><span>PIN (6 Ziffern)</span>
+        <input id="kPin" class="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required></label>
+      <div class="gruppe" id="farbGruppe" hidden><div>Deine Pin-Farbe</div><div class="farben" id="farben"></div></div>
+      <p class="fehler" id="kontoFehler" role="alert"></p>
+      <button class="knopf" type="submit" id="kontoLos">Anmelden</button>
+      <button class="knopf zweit" type="button" id="kontoZurueck">Zurück</button>
+    </form>
+    <p class="klein" id="kontoHinweis">PIN vergessen? Sag dem Spielleiter Bescheid, er kann sie zurücksetzen.</p>
+  </div>
+</section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -879,7 +924,7 @@ Promise.all([ladeWelt(), kachelnMoeglich]).then(([welt, kacheln]) => {
 // Karten-Marker (Tropfenform mit weißem Punkt). Die untere Spitze markiert genau den getippten Punkt.
 const NADEL = `<svg class="nadel" width="30" height="42" viewBox="0 0 30 42">
   <ellipse cx="15" cy="40.5" rx="5" ry="1.6" fill="rgb(0 0 0 / .3)"/>
-  <path d="M15 40 C15 40 3 25 3 15 A12 12 0 0 1 27 15 C27 25 15 40 15 40 Z" fill="url(#nadelKopf)" stroke="#7d1a13" stroke-width="1"/>
+  <path d="M15 40 C15 40 3 25 3 15 A12 12 0 0 1 27 15 C27 25 15 40 15 40 Z" fill="url(#nadelKopf)" stroke="rgb(0 0 0 / .45)" stroke-width="1"/>
   <circle cx="15" cy="15" r="4.6" fill="#fff"/>
 </svg>`;
 const pinIcon = L.divIcon({ className: '', html: NADEL, iconSize: [30, 42], iconAnchor: [15, 40] });
@@ -1080,6 +1125,191 @@ $('#los').addEventListener('click', starteSpiel);
 $('#nochmal').addEventListener('click', starteSpiel);
 $('#zumStart').addEventListener('click', () => { $('#ende').classList.remove('an'); spielLayer.clearLayers(); startAnsicht(); $('#start').classList.add('an'); });
 addEventListener('resize', () => map.invalidateSize());
+}
+</script>
+<script>
+// ===== 8. Profile: Anmelden mit Name + PIN (Supabase) =====
+// Supabase ist unser "Server": Konten, Datenbank, später auch die Lobby.
+// Das Spiel funktioniert auch ohne Anmeldung – dann spielt man als Gast.
+{
+const SUPABASE_URL = 'https://djvvtjesxnfkmfuiayxy.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_zAD6TAyLaK86_Bvgm_XueQ_y5Jh1irc';   // öffentlicher Schlüssel: darf im Code stehen
+// Pin-Farben zur Auswahl (bewusst ohne Grün – Grün ist das Ziel bei der Auflösung)
+const FARBEN = ['#f0473b', '#ff8c2e', '#ffc93c', '#e85d9e', '#8e5cf2', '#3a86ff', '#18b4c9', '#5b6b78'];
+const NAME_OK = /^[\p{L}\p{N} ._-]{2,20}$/u;
+const $ = s => document.querySelector(s);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sichereFarbe = f => /^#[0-9a-f]{6}$/i.test(f || '') ? f : FARBEN[0];
+const normName = n => n.trim().replace(/\s+/g, ' ');
+
+let sb = null;          // Verbindung zu Supabase
+let profil = null;      // { name, farbe } des angemeldeten Spielers, sonst null (= Gast)
+let modus = 'anmelden'; // oder 'anlegen'
+let farbe = FARBEN[0];
+
+// Supabase braucht intern eine E-Mail-Adresse. Wir bilden aus dem Namen eine Ersatz-Adresse,
+// z. B. "Benny" → gp1f3a…@spieler.globuspocus.app. Dorthin wird nie eine Mail geschickt.
+// Groß-/Kleinschreibung egal: "Benny" und "benny" ergeben dieselbe Adresse.
+async function ersatzAdresse(name) {
+  const daten = new TextEncoder().encode(normName(name).normalize('NFC').toLowerCase());
+  const hash = await crypto.subtle.digest('SHA-256', daten);
+  const hex = [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+  return 'gp' + hex + '@spieler.globuspocus.app';
+}
+
+// Den eigenen Pin auf der Karte in der Profilfarbe einfärben
+function pinFarbe(f) {
+  const stops = document.querySelectorAll('#nadelKopf stop');
+  if (stops.length < 3) return;
+  stops[0].style.stopColor = `color-mix(in srgb, ${f} 50%, white)`;
+  stops[1].style.stopColor = f;
+  stops[2].style.stopColor = `color-mix(in srgb, ${f} 55%, black)`;
+}
+
+// Leiste auf dem Startbildschirm: "Angemeldet als …" oder "Du spielst als Gast"
+function zeigeProfil() {
+  const box = $('#profil');
+  if (!sb) { box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = profil
+    ? `<span class="punkt" style="--f:${profil.farbe}"></span><span class="wer">Angemeldet als <b>${esc(profil.name)}</b></span><button type="button" data-aktion="abmelden">Abmelden</button>`
+    : `<span class="wer">Du spielst als Gast</span><button type="button" data-aktion="anmelden">Anmelden</button>`;
+  pinFarbe(profil ? profil.farbe : FARBEN[0]);
+}
+
+// Nach dem Anmelden: Name und Farbe aus der Tabelle "profiles" holen
+async function ladeProfil(session) {
+  if (!session) { profil = null; zeigeProfil(); return; }
+  const meta = session.user.user_metadata || {};
+  const { data } = await sb.from('profiles').select('name, farbe').eq('id', session.user.id).maybeSingle();
+  profil = { name: (data && data.name) || meta.name || 'Spieler', farbe: sichereFarbe((data && data.farbe) || meta.farbe) };
+  zeigeProfil();
+}
+
+// ----- Anmelde-Bildschirm -----
+function oeffneKonto(m) {
+  setzeModus(m || 'anmelden');
+  $('#kontoForm').reset(); fehler(''); $('#nameStatus').textContent = '';
+  $('#start').classList.remove('an'); $('#konto').classList.add('an');
+  setTimeout(() => $('#kName').focus(), 50);
+}
+function schliesseKonto() { $('#konto').classList.remove('an'); $('#start').classList.add('an'); }
+function fehler(t) { $('#kontoFehler').textContent = t; }
+
+function setzeModus(m) {
+  modus = m;
+  const neu = m === 'anlegen';
+  document.querySelectorAll('.reiter button').forEach(b => b.setAttribute('aria-selected', b.dataset.modus === m));
+  $('#kontoTitel').textContent = neu ? 'Profil anlegen' : 'Anmelden';
+  $('#kontoLos').textContent = neu ? 'Profil anlegen' : 'Anmelden';
+  $('#farbGruppe').hidden = !neu;
+  $('#kPin').autocomplete = neu ? 'new-password' : 'current-password';
+  $('#kontoHinweis').textContent = neu
+    ? 'Merk dir deine PIN gut – es gibt keine E-Mail zum Zurücksetzen. Name und PIN funktionieren auf jedem Gerät.'
+    : 'PIN vergessen? Sag dem Spielleiter Bescheid, er kann sie zurücksetzen.';
+  $('#nameStatus').textContent = ''; fehler('');
+  if (neu) pruefeName();
+}
+
+// Farbauswahl aufbauen
+$('#farben').innerHTML = FARBEN.map((f, i) =>
+  `<button type="button" style="--f:${f}" data-farbe="${f}" aria-label="Farbe ${i + 1}" aria-pressed="${i === 0}"></button>`).join('');
+$('#farben').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  farbe = b.dataset.farbe;
+  $('#farben').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+
+// Beim Profil-Anlegen live prüfen, ob der Name noch frei ist (kurz nach dem letzten Tastendruck)
+let pruefTimer = 0, pruefNr = 0;
+function pruefeName() {
+  clearTimeout(pruefTimer);
+  const st = $('#nameStatus'), name = normName($('#kName').value);
+  st.className = 'status'; st.textContent = '';
+  if (modus !== 'anlegen' || !sb || !name) return;
+  if (!NAME_OK.test(name)) { st.className = 'status nein'; st.textContent = '2–20 Zeichen: Buchstaben, Ziffern, Leerzeichen, . _ -'; return; }
+  const nr = ++pruefNr;
+  pruefTimer = setTimeout(async () => {
+    const { data, error } = await sb.rpc('name_frei', { wunschname: name });
+    if (nr !== pruefNr || error) return;
+    st.className = 'status ' + (data ? 'ja' : 'nein');
+    st.textContent = data ? '✓ Name ist frei' : '✗ Name ist schon vergeben';
+  }, 400);
+}
+$('#kName').addEventListener('input', pruefeName);
+// PIN-Feld: nur Ziffern zulassen
+$('#kPin').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
+
+// Zu leicht zu erratende PINs beim Anlegen ablehnen (000000, 123456, 987654 …)
+function pinZuLeicht(pin) {
+  const d = [...pin].map(Number), schritt = d[1] - d[0];
+  return Math.abs(schritt) <= 1 && d.every((x, i) => i === 0 || x - d[i - 1] === schritt);
+}
+
+// Fehlermeldungen von Supabase in verständliches Deutsch übersetzen
+function meldung(err) {
+  const c = (err && (err.code || err.error_code)) || '', s = err && err.status;
+  if (c === 'invalid_credentials') return 'Name oder PIN stimmt nicht.';
+  if (c === 'user_already_exists' || c === 'unexpected_failure' || s === 500) return 'Dieser Name ist schon vergeben.';
+  if (s === 429 || /rate/.test(c)) return 'Zu viele Versuche – bitte kurz warten und dann nochmal.';
+  if (err && /fetch|network/i.test(err.message || '')) return 'Keine Verbindung – bist du online?';
+  return 'Das hat nicht geklappt (' + ((err && err.message) || 'unbekannter Fehler') + ').';
+}
+
+$('#kontoForm').addEventListener('submit', async e => {
+  e.preventDefault(); fehler('');
+  if (!sb) return fehler('Keine Verbindung zum Server.');
+  const name = normName($('#kName').value), pin = $('#kPin').value;
+  if (!NAME_OK.test(name)) return fehler('Name: 2–20 Zeichen, nur Buchstaben, Ziffern, Leerzeichen, . _ -');
+  if (!/^\d{6}$/.test(pin)) return fehler('Die PIN hat genau 6 Ziffern.');
+  if (modus === 'anlegen' && pinZuLeicht(pin)) return fehler('Diese PIN ist zu leicht zu erraten – nimm bitte eine andere.');
+  const knopf = $('#kontoLos'), text = knopf.textContent;
+  knopf.disabled = true; knopf.textContent = 'Einen Moment …';
+  try {
+    const email = await ersatzAdresse(name);
+    let antwort;
+    if (modus === 'anlegen') {
+      const frei = await sb.rpc('name_frei', { wunschname: name });
+      if (frei.data === false) { fehler('Dieser Name ist schon vergeben.'); return; }
+      antwort = await sb.auth.signUp({ email, password: pin, options: { data: { name, farbe } } });
+    } else {
+      antwort = await sb.auth.signInWithPassword({ email, password: pin });
+    }
+    if (antwort.error) { fehler(meldung(antwort.error)); return; }
+    await ladeProfil(antwort.data.session);
+    schliesseKonto();
+  } catch (err) {
+    fehler(meldung(err));
+  } finally {
+    knopf.disabled = false; knopf.textContent = text;
+  }
+});
+
+document.querySelector('.reiter').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setzeModus(b.dataset.modus); });
+$('#kontoZurueck').addEventListener('click', schliesseKonto);
+$('#profil').addEventListener('click', async e => {
+  const a = e.target.closest('button') && e.target.closest('button').dataset.aktion;
+  if (a === 'anmelden') oeffneKonto('anmelden');
+  if (a === 'abmelden') { await sb.auth.signOut(); profil = null; zeigeProfil(); }
+});
+
+// Verbindung zu Supabase aufbauen. Die Bibliothek merkt sich die Anmeldung auf dem Gerät,
+// man bleibt also angemeldet, bis man auf "Abmelden" tippt.
+(async () => {
+  try {
+    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+    sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'globuspocus-anmeldung' } });
+  } catch (err) {
+    console.warn('Supabase nicht erreichbar – Spiel läuft ohne Profile.', err);
+    return;
+  }
+  zeigeProfil();
+  const { data } = await sb.auth.getSession();
+  await ladeProfil(data.session);
+  sb.auth.onAuthStateChange((ereignis, session) => {
+    if (ereignis === 'SIGNED_OUT') { profil = null; zeigeProfil(); }
+  });
+})();
 }
 </script>
 </body>
