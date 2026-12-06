@@ -89,8 +89,18 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .knopf:disabled{background:var(--linie);color:var(--muted);cursor:default}
 .knopf.zweit{background:transparent;border:2px solid var(--linie);color:var(--ink);margin-top:10px}
 </style>
+<style>
+/* Bild zum Ort im unteren Blatt; Antippen vergrößert es */
+.ortbild{margin:0 0 10px;border-radius:14px;overflow:hidden;position:relative;background:var(--linie)}
+.ortbild[hidden]{display:none}
+.ortbild img{display:block;width:100%;height:min(28vh,220px);object-fit:cover;cursor:zoom-in;transition:height .2s}
+.ortbild.gross img{height:min(62vh,520px);object-fit:contain;background:#000;cursor:zoom-out}
+.ortbild figcaption{position:absolute;left:0;right:0;bottom:0;padding:3px 8px;font-size:11px;color:#fff;background:linear-gradient(transparent,rgb(0 0 0/.6));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ortbild figcaption a{color:#fff}
+</style>
 <section class="blatt" id="blatt" aria-live="polite">
   <div class="innen">
+    <figure class="ortbild" id="ortbild" hidden><img id="ortbildImg" alt="Bild des gesuchten Ortes"><figcaption id="ortbildQuelle"></figcaption></figure>
     <div class="art" id="art">Hauptstadt</div>
     <div class="ortname" id="ortname">–</div>
     <p class="hinweis" id="hinweis">Tippe auf die Karte, um deinen Pin zu setzen.</p>
@@ -156,9 +166,9 @@ h2{font-size:32px;line-height:1.05;font-weight:800;margin:0}
     <div class="gruppe" id="stufeGruppe" hidden><div>Kartenansicht</div><div class="chips" data-feld="stufe">
       <button data-wert="leicht" aria-pressed="false">Leicht · Satellit</button><button data-wert="schwer" aria-pressed="true">Schwer · Gelände</button></div>
       <p class="klein" id="stufeText">Geländekarte ohne Städte und Straßen.</p></div>
-    <div class="gruppe"><div>Bilder zum Ort</div><div class="chips">
-      <button disabled aria-pressed="false">Mit Bild</button><button disabled aria-pressed="true">Ohne Bild</button></div>
-      <p class="klein">Folgt, sobald wir die Bilder zu den Orten eingebaut haben.</p></div>
+    <div class="gruppe" id="bildGruppe" hidden><div>Bilder zum Ort</div><div class="chips" data-feld="bild">
+      <button data-wert="an" aria-pressed="true">Mit Bild</button><button data-wert="aus" aria-pressed="false">Ohne Bild</button></div>
+      <p class="klein">Fotos von Wikimedia Commons, Fotograf und Lizenz stehen klein unter dem Bild.</p></div>
     <button class="knopf" id="fertig">Fertig</button>
   </div>
 </section>
@@ -687,7 +697,7 @@ const ORTE = [
 
 // ===== 2. Spielzustand: alles, was sich während des Spiels ändert =====
 const zustand = {
-  kat: 'alle', runden: 10, zeit: 45, stufe: 'schwer',   // Einstellungen
+  kat: 'alle', runden: 10, zeit: 45, stufe: 'schwer', bild: 'an',   // Einstellungen
   liste: [], nr: 0, punkte: 0,          // gezogene Orte, aktuelle Runde, Gesamtpunkte
   tipp: null, ergebnisse: [],           // gesetzter Pin und Ergebnisse pro Runde
   phase: 'start', ende: 0, uhr: null    // start | raten | aufloesung | ende
@@ -889,14 +899,14 @@ document.querySelectorAll('.chips').forEach(gruppe => gruppe.addEventListener('c
   gruppe.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
   const feld = gruppe.dataset.feld;
   if (b.disabled || !feld) return;
-  zustand[feld] = (feld === 'kat' || feld === 'stufe') ? b.dataset.wert : Number(b.dataset.wert);
+  zustand[feld] = ['kat', 'stufe', 'bild'].includes(feld) ? b.dataset.wert : Number(b.dataset.wert);
   if (feld === 'stufe') { waehleKarte(); zeigeRekord(); }
   speichereEinstellungen(); zeigeZusammenfassung();
 }));
 
 // Einstellungen merken (im Browser dieses Geräts) und beim nächsten Öffnen wiederherstellen
 const EINSTELLUNGEN = 'geoguesser-einstellungen';
-const FELDER = ['kat', 'runden', 'zeit', 'stufe'];
+const FELDER = ['kat', 'runden', 'zeit', 'stufe', 'bild'];
 function speichereEinstellungen() {
   try { localStorage.setItem(EINSTELLUNGEN, JSON.stringify(Object.fromEntries(FELDER.map(f => [f, zustand[f]])))); } catch (e) {}
 }
@@ -915,6 +925,7 @@ function zeigeZusammenfassung() {
   const kat = { alle: 'Gemischt', Hauptstadt: 'Hauptstädte', Stadt: 'Städte', Wahrzeichen: 'Wahrzeichen' }[zustand.kat];
   const teile = [kat, zustand.runden + ' Runden', zustand.zeit + ' s'];
   if (karten) teile.push(zustand.stufe === 'leicht' ? 'Leicht' : 'Schwer');
+  if (BILDER) teile.push(zustand.bild === 'an' ? 'mit Bild' : 'ohne Bild');
   $('#zusammenfassung').textContent = teile.join(' · ');
 }
 const oeffneEinstellungen = () => { $('#start').classList.remove('an'); $('#einstellungen').classList.add('an'); };
@@ -922,6 +933,30 @@ const schliesseEinstellungen = () => { $('#einstellungen').classList.remove('an'
 $('#einstellungenKnopf').addEventListener('click', oeffneEinstellungen);
 $('#fertig').addEventListener('click', schliesseEinstellungen);
 ladeEinstellungen(); zeigeZusammenfassung(); zeigeRekord();
+
+// ===== Bilder zu den Orten =====
+// bilder.json liegt neben dem Spiel: { ID: [Bild-URL, Fotograf, Lizenz, Seite auf Wikimedia Commons] }.
+// In der Claude-Testansicht ist die Datei nicht da – dann läuft das Spiel einfach ohne Bilder.
+let BILDER = null;
+fetch('bilder.json').then(r => r.ok ? r.json() : null).then(b => {
+  if (!b) return;
+  BILDER = b; $('#bildGruppe').hidden = false; zeigeZusammenfassung();
+}).catch(() => {});
+const bildFuer = ort => (BILDER && zustand.bild === 'an' && BILDER[ort.id]) || null;
+function zeigeBild(ort) {
+  const b = bildFuer(ort), fig = $('#ortbild');
+  fig.classList.remove('gross');
+  if (!b) { fig.hidden = true; return; }
+  const img = $('#ortbildImg');
+  img.onerror = () => { fig.hidden = true; };
+  img.src = b[0];
+  $('#ortbildQuelle').innerHTML = `Foto: <a href="${esc(b[3])}" target="_blank" rel="noopener">${esc(b[1])}</a> · ${esc(b[2])}`;
+  fig.hidden = false;
+  // Bild der nächsten Runde schon vorladen, damit es sofort da ist
+  const naechster = zustand.liste[zustand.nr], nb = naechster && bildFuer(naechster);
+  if (nb) new Image().src = nb[0];
+}
+$('#ortbildImg').addEventListener('click', () => $('#ortbild').classList.toggle('gross'));
 
 // ===== 7. Spielablauf =====
 function mischen(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -953,6 +988,7 @@ function naechsteRunde() {
   $('#punkteAnzeige').textContent = zahl(zustand.punkte) + ' Pkt';
   $('#art').textContent = { Hauptstadt: 'Wo liegt diese Hauptstadt?', Stadt: 'Wo liegt diese Stadt?', Wahrzeichen: 'Wo steht dieses Wahrzeichen?' }[ort.kategorie];
   $('#ortname').textContent = ort.name;
+  zeigeBild(ort);
   $('#hinweis').textContent = 'Tippe auf die Karte, um deinen Pin zu setzen. Zoomen mit zwei Fingern.';
   $('#hinweis').hidden = false; $('#ergebnis').hidden = true;
   $('#aktion').disabled = true; $('#aktion').textContent = 'Erst Pin setzen';
@@ -995,7 +1031,7 @@ function werteAus() {
 
   // Blatt unten: Ergebnis anzeigen
   $('#art').textContent = ort.kategorie + ' · ' + ort.land;
-  $('#hinweis').hidden = true; $('#ergebnis').hidden = false;
+  $('#hinweis').hidden = true; $('#ergebnis').hidden = false; $('#ortbild').hidden = true;
   $('#entfernung').textContent = km === null ? 'kein Tipp' : kmText(km);
   zaehleHoch($('#rundenpunkte'), p);
   $('#punkteAnzeige').textContent = zahl(zustand.punkte) + ' Pkt';
