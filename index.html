@@ -42,6 +42,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 <!-- Farbverlauf für den Marker: einmal hier definiert, von jeder Nadel auf der Karte benutzt -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
+    <radialGradient id="zielKopf" cx="35%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#8ef0a8"/><stop offset=".45" stop-color="#22b357"/><stop offset="1" stop-color="#11692f"/>
+    </radialGradient>
     <radialGradient id="nadelKopf" cx="35%" cy="30%" r="75%">
       <stop offset="0" stop-color="#ff9a8f"/><stop offset=".45" stop-color="#f0473b"/><stop offset="1" stop-color="#a8231a"/>
     </radialGradient>
@@ -176,8 +179,7 @@ h2{font-size:32px;line-height:1.05;font-weight:800;margin:0}
 /* Karten-Marker (Variante C aus der Nadel-Auswahl) */
 .nadel{display:block;overflow:visible;animation:stecken .22s ease-out}
 @keyframes stecken{from{transform:translateY(-14px);opacity:.3}}
-.ziel{width:30px;height:30px;border-radius:50%;background:var(--gold);border:4px solid #14212b;box-shadow:0 0 0 6px rgb(255 201 60/.35),0 3px 10px rgb(0 0 0/.4);animation:puls 1.4s ease-out infinite}
-@keyframes puls{50%{box-shadow:0 0 0 12px rgb(255 201 60/.12),0 3px 10px rgb(0 0 0/.4)}}
+
 </style>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -465,7 +467,13 @@ const NADEL = `<svg class="nadel" width="30" height="42" viewBox="0 0 30 42">
   <circle cx="15" cy="15" r="4.6" fill="#fff"/>
 </svg>`;
 const pinIcon = L.divIcon({ className: '', html: NADEL, iconSize: [30, 42], iconAnchor: [15, 40] });
-const zielIcon = L.divIcon({ className: '', html: '<div class="ziel"></div>', iconSize: [30, 30], iconAnchor: [15, 15] });
+// Ziel bei der Auflösung: derselbe Marker in Grün
+const markerSvg = (farbe, rand) => `<svg class="nadel" width="30" height="42" viewBox="0 0 30 42">
+  <ellipse cx="15" cy="40.5" rx="5" ry="1.6" fill="rgb(0 0 0 / .3)"/>
+  <path d="M15 40 C15 40 3 25 3 15 A12 12 0 0 1 27 15 C27 25 15 40 15 40 Z" fill="url(#${farbe})" stroke="${rand}" stroke-width="1"/>
+  <circle cx="15" cy="15" r="4.6" fill="#fff"/>
+</svg>`;
+const zielIcon = L.divIcon({ className: '', html: markerSvg('zielKopf', '#0d4f23'), iconSize: [30, 42], iconAnchor: [15, 40] });
 
 // ===== 5. Rekord im Browser speichern (später kommt das in die Datenbank) =====
 // Eigener Rekord pro Schwierigkeit, damit "Leicht" und "Schwer" fair getrennt bleiben
