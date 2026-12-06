@@ -116,13 +116,10 @@ button:focus-visible{outline:3px solid var(--terrakotta);outline-offset:3px}
 #rundenpunkte{color:var(--senf)}
 /* Knöpfe: dicker 3D-Rand unten, beim Drücken sinkt der Knopf ein */
 .knopf{width:100%;min-height:58px;border:0;border-radius:18px;background:var(--senf);color:var(--ink);font:400 21px/1.1 var(--titel);letter-spacing:.03em;text-transform:uppercase;
-  box-shadow:0 6px 0 var(--senf-schatten);margin-bottom:6px;transition:transform .08s,box-shadow .08s}
-.knopf:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 var(--senf-schatten)}
+  box-shadow:0 6px 0 var(--senf-schatten);margin-bottom:6px}
 .knopf.rot{background:var(--terrakotta);color:#fff;box-shadow:0 6px 0 var(--terrakotta-schatten)}
-.knopf.rot:active:not(:disabled){box-shadow:0 2px 0 var(--terrakotta-schatten)}
 .knopf:disabled{background:var(--pergament2);color:var(--muted);box-shadow:0 6px 0 var(--pergament-rand);cursor:default}
 .knopf.zweit{min-height:54px;background:#fffaf0;border:2px solid var(--pergament-rand);color:var(--petrol);font-size:19px;box-shadow:0 5px 0 var(--pergament-rand);margin-top:12px}
-.knopf.zweit:active{box-shadow:0 1px 0 var(--pergament-rand)}
 .karte .knopf.rot{margin-top:12px}
 </style>
 <style>
@@ -231,7 +228,6 @@ h1 span{color:var(--terrakotta)}
 .startkarte{display:flex;flex-direction:column;align-self:stretch;justify-content:space-between;gap:4px;margin:0 auto}
 .startkopf{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .rekordpille{display:flex;align-items:center;gap:6px;flex:none;min-height:44px;border:0;background:var(--senf);color:var(--ink);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:900;white-space:nowrap;box-shadow:0 3px 0 var(--senf-schatten)}
-.rekordpille:active{transform:translateY(2px);box-shadow:0 1px 0 var(--senf-schatten)}
 .startbild{position:relative;margin:14px -14px 0}
 .startbild svg{display:block;width:100%;height:auto}
 .stempel{position:absolute;right:16px;top:-6px;width:74px;height:74px;border-radius:50%;border:3px solid var(--terrakotta);outline:1.5px solid var(--terrakotta);outline-offset:3px;
@@ -470,7 +466,6 @@ h1 span{color:var(--terrakotta)}
 .bilanz{font:400 20px var(--titel);color:var(--petrol);white-space:nowrap}
 .bilanz .n{color:var(--terrakotta)}.bilanz .tr{color:#9a8a72}
 .spielzeile{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-radius:16px;background:#fffaf0;padding:9px 12px 9px 9px;box-shadow:0 2px 0 var(--pergament-rand);color:var(--ink)}
-.spielzeile:active{transform:translateY(2px);box-shadow:none}
 .platz{width:44px;height:44px;border-radius:12px;display:grid;place-content:center;text-align:center;font:400 18px/1 var(--titel);background:var(--petrol);color:var(--pergament)}
 .platz small{display:block;font-size:9px;letter-spacing:.04em}
 .platz.p1{background:var(--senf);color:var(--ink)}
@@ -502,6 +497,40 @@ h1 span{color:var(--terrakotta)}
     <div id="detailInhalt"></div>
   </div>
 </section>
+<style>
+/* Drück-Gefühl: Beim Antippen sinkt ein Knopf in seinen Schatten ein (schnell, 0,05 s),
+   beim Loslassen federt er mit einem kleinen Überschwinger zurück (0,25 s).
+   Die Klasse "gedrueckt" setzt ein kleines Skript – so ist der Effekt auch bei ganz kurzen
+   Tipps sichtbar und funktioniert auf dem iPhone (dort greift :active sonst oft nicht). */
+.knopf,.rekordpille,.zurueck,.hudknopf,.weltknopf,.spielzeile,.chips button,.farben button,.reiter button,.profil button,.ortbild,.codezeile .knopf{
+  transition:transform .25s cubic-bezier(.34,1.9,.5,1),box-shadow .25s cubic-bezier(.34,1.9,.5,1)}
+.gedrueckt{transition-duration:.05s!important;transition-timing-function:ease-out!important}
+.knopf.gedrueckt{transform:translateY(5px);box-shadow:0 1px 0 var(--senf-schatten)}
+.knopf.rot.gedrueckt{box-shadow:0 1px 0 var(--terrakotta-schatten)}
+.knopf.zweit.gedrueckt{transform:translateY(4px);box-shadow:0 1px 0 var(--pergament-rand)}
+.rekordpille.gedrueckt{transform:translateY(3px);box-shadow:0 0 0 var(--senf-schatten)}
+.zurueck.gedrueckt,.hudknopf.gedrueckt,.weltknopf.gedrueckt{transform:translateY(3px);box-shadow:0 0 0 var(--petrol-tief)}
+.spielzeile.gedrueckt{transform:translateY(2px);box-shadow:0 0 0 var(--pergament-rand)}
+.chips button.gedrueckt,.farben button.gedrueckt,.reiter button.gedrueckt,.profil button.gedrueckt{transform:scale(.93)}
+.ortbild.gedrueckt{transform:rotate(-3deg) scale(.95)}
+</style>
+<script>
+// Drück-Gefühl: Klasse "gedrueckt" beim Antippen setzen und frühestens nach 0,11 s wieder entfernen
+(() => {
+  const ZIELE = '.knopf, .rekordpille, .zurueck, .hudknopf, .weltknopf, .spielzeile, .chips button, .farben button, .reiter button, .profil button, .ortbild';
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest(ZIELE);
+    if (!b || b.disabled) return;
+    b.classList.add('gedrueckt');
+    const start = performance.now();
+    const los = () => {
+      removeEventListener('pointerup', los); removeEventListener('pointercancel', los);
+      setTimeout(() => b.classList.remove('gedrueckt'), Math.max(0, 110 - (performance.now() - start)));
+    };
+    addEventListener('pointerup', los); addEventListener('pointercancel', los);
+  }, { passive: true });
+})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
