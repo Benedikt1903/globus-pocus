@@ -277,7 +277,7 @@ h1 span{color:var(--terrakotta)}
 .startknoepfe{display:flex;flex-direction:column;gap:8px}
 .fusszeile{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:14px;font-size:12px;color:var(--muted)}
 .fusszeile .autor{margin-left:auto;font-weight:800;color:var(--petrol)}
-.startknoepfe .knopf.zweit{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;font:800 15px/1.3 Nunito,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--ink);padding:6px 14px;text-wrap:balance}
+.startknoepfe .knopf.zweit{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px}
 .startknoepfe .knopf.rot{margin-top:0!important}
 </style>
 <div class="grossbild" id="grossbild" hidden role="dialog" aria-label="Bild in groß">
@@ -315,7 +315,8 @@ h1 span{color:var(--terrakotta)}
     <div class="startknoepfe">
       <button class="knopf" id="los" disabled>Karte lädt …</button>
       <button class="knopf rot" id="freundeKnopf">Mit Freunden spielen</button>
-      <button class="knopf zweit" id="einstellungenKnopf" aria-label="Einstellungen ändern"><span id="zusammenfassung">Gemischt · 10 Runden · 45 s</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
+      <button class="knopf zweit" id="einstellungenKnopf" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Einstellungen</button>
+      <span id="zusammenfassung" hidden></span>
     </div>
     <div class="fusszeile"><span class="autor">© 2026 Benjamin Ressel</span></div>
   </div>
