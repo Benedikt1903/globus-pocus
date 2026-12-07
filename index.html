@@ -129,6 +129,7 @@ button:focus-visible{outline:3px solid var(--terrakotta);outline-offset:3px}
 .knopf{width:100%;min-height:58px;border:0;border-radius:18px;background:var(--senf);color:var(--ink);font:400 21px/1.1 var(--titel);letter-spacing:.03em;text-transform:uppercase;
   box-shadow:0 6px 0 var(--senf-schatten);margin-bottom:6px}
 .knopf.rot{background:var(--terrakotta);color:#fff;box-shadow:0 6px 0 var(--terrakotta-schatten)}
+.knopf.petrol{background:var(--petrol);color:var(--pergament);box-shadow:0 6px 0 var(--petrol-tief)}
 .knopf:disabled{background:var(--pergament2);color:var(--muted);box-shadow:0 6px 0 var(--pergament-rand);cursor:default}
 .knopf.zweit{min-height:54px;background:#fffaf0;border:2px solid var(--pergament-rand);color:var(--petrol);font-size:19px;box-shadow:0 5px 0 var(--pergament-rand);margin-top:12px}
 .karte .knopf.rot{margin-top:12px}
@@ -277,7 +278,7 @@ h1 span{color:var(--terrakotta)}
 .startknoepfe{display:flex;flex-direction:column;gap:8px}
 .fusszeile{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:14px;font-size:12px;color:var(--muted)}
 .fusszeile .autor{margin-left:auto;font-weight:800;color:var(--petrol)}
-.startknoepfe .knopf.zweit{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px}
+.startknoepfe .knopf.petrol{display:flex;align-items:center;justify-content:center;gap:10px}
 .startknoepfe .knopf.rot{margin-top:0!important}
 </style>
 <div class="grossbild" id="grossbild" hidden role="dialog" aria-label="Bild in groß">
@@ -315,7 +316,7 @@ h1 span{color:var(--terrakotta)}
     <div class="startknoepfe">
       <button class="knopf" id="los" disabled>Karte lädt …</button>
       <button class="knopf rot" id="freundeKnopf">Mit Freunden spielen</button>
-      <button class="knopf zweit" id="einstellungenKnopf" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Einstellungen</button>
+      <button class="knopf petrol" id="einstellungenKnopf" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Einstellungen</button>
       <span id="zusammenfassung" hidden></span>
     </div>
     <div class="fusszeile"><span class="autor">© 2026 Benjamin Ressel</span></div>
@@ -549,6 +550,7 @@ h1 span{color:var(--terrakotta)}
 .gedrueckt{transition-duration:.05s!important;transition-timing-function:ease-out!important}
 .knopf.gedrueckt{transform:translateY(5px);box-shadow:0 1px 0 var(--senf-schatten)}
 .knopf.rot.gedrueckt{box-shadow:0 1px 0 var(--terrakotta-schatten)}
+.knopf.petrol.gedrueckt{box-shadow:0 1px 0 var(--petrol-tief)}
 .knopf.zweit.gedrueckt{transform:translateY(4px);box-shadow:0 1px 0 var(--pergament-rand)}
 .rekordpille.gedrueckt{transform:translateY(3px);box-shadow:0 0 0 var(--senf-schatten)}
 .zurueck.gedrueckt,.hudknopf.gedrueckt,.weltknopf.gedrueckt{transform:translateY(3px);box-shadow:0 0 0 var(--petrol-tief)}
