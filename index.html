@@ -530,7 +530,7 @@ h1 span{color:var(--terrakotta)}
   <div class="karte oben">
     <div class="hkopf"><button class="zurueck" id="histZurueck" type="button" aria-label="Zurück"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Meine Spiele</h2></div>
     <div id="histInhalt"></div>
-    <p class="klein mitte">Rekord auf diesem Gerät: <span id="rekord">–</span></p>
+    <p class="klein mitte"><span id="rekordLabel">Rekord auf diesem Gerät</span>: <span id="rekord">–</span></p>
   </div>
 </section>
 <section class="ebene voll" id="spielDetail" aria-label="Spiel-Details">
@@ -1372,11 +1372,42 @@ const markerSvg = (farbe, rand) => `<svg class="nadel" width="30" height="42" vi
 </svg>`;
 const zielIcon = L.divIcon({ className: '', html: markerSvg('zielKopf', '#0d4f23'), iconSize: [30, 42], iconAnchor: [15, 40] });
 
-// ===== 5. Rekord im Browser speichern (später kommt das in die Datenbank) =====
-// Eigener Rekord pro Schwierigkeit, damit "Leicht" und "Schwer" fair getrennt bleiben
+// ===== 5. Rekord: bester Punkteschnitt pro Runde in einem Spiel =====
+// Getrennt nach Kartenansicht, damit "Leicht" und "Schwer" fair bleiben.
+// Angemeldet: aus der Historie in der Datenbank (gilt auf jedem Gerät, Solo- und Lobby-Spiele).
+// Gast: nur auf diesem Gerät (im Browser gespeichert).
 const REKORD = () => 'geoguesser-rekord-1000' + (karten ? '-' + zustand.stufe : '');
-const leseRekord = () => { try { return JSON.parse(localStorage.getItem(REKORD())) || null; } catch (e) { return null; } };
-const zeigeRekord = () => { const r = leseRekord(); $('#rekord').textContent = r ? zahl(r.schnitt) + ' Pkt pro Runde' : 'noch keiner'; };
+let profilRekorde = null;   // { leicht: {schnitt, …}, schwer: {…} } – nur wenn angemeldet und geladen
+const angemeldet = () => !!(window.GP && GP.profil && GP.profil());
+const leseRekord = () => {
+  if (angemeldet() && profilRekorde) return profilRekorde[zustand.stufe || 'schwer'] || null;
+  try { return JSON.parse(localStorage.getItem(REKORD())) || null; } catch (e) { return null; }
+};
+const zeigeRekord = () => {
+  const r = leseRekord();
+  $('#rekord').textContent = r ? zahl(r.schnitt) + ' Pkt pro Runde' : 'noch keiner';
+  $('#rekordLabel').textContent = angemeldet() ? 'Dein Rekord' + (karten ? (zustand.stufe === 'leicht' ? ' (Leicht)' : ' (Schwer)') : '') : 'Rekord auf diesem Gerät';
+};
+// Aus allen eigenen Spielen den besten Schnitt je Kartenansicht berechnen
+let rekordLadeNr = 0;
+async function ladeProfilRekord() {
+  const nr = ++rekordLadeNr;
+  if (!angemeldet() || !GP.sb || !GP.sb()) { profilRekorde = null; zeigeRekord(); return; }
+  const { data, error } = await GP.sb().from('spiel_teilnehmer')
+    .select('punkte, spiele(orte, einstellungen)').eq('profil_id', GP.profil().id);
+  if (nr !== rekordLadeNr || error) return;
+  const beste = {};
+  for (const t of data || []) {
+    const n = t.spiele && t.spiele.orte ? t.spiele.orte.length : 0;
+    if (!n) continue;
+    const stufe = (t.spiele.einstellungen && t.spiele.einstellungen.stufe) || 'schwer', schnitt = Math.round(t.punkte / n);
+    if (!beste[stufe] || schnitt > beste[stufe].schnitt) beste[stufe] = { schnitt, punkte: t.punkte, runden: n };
+  }
+  profilRekorde = beste;
+  zeigeRekord();
+}
+window.GP = window.GP || {};
+GP.profilGeaendert = () => ladeProfilRekord();   // wird vom Anmelde-Skript bei An-/Abmelden aufgerufen
 zeigeRekord();
 $('#ortZahl').textContent = ORTE.length;
 
@@ -1606,7 +1637,11 @@ function zeigeEnde() {
   const max = zustand.runden * MAX_PUNKTE, schnitt = Math.round(zustand.punkte / zustand.runden);
   $('#gesamt').textContent = zahl(zustand.punkte);
   const alt = leseRekord(), neu = !alt || schnitt > alt.schnitt;
-  if (neu) { try { localStorage.setItem(REKORD(), JSON.stringify({ schnitt, punkte: zustand.punkte, runden: zustand.runden })); } catch (e) {} }
+  if (neu) {
+    const r = { schnitt, punkte: zustand.punkte, runden: zustand.runden };
+    if (angemeldet() && profilRekorde) profilRekorde[zustand.stufe || 'schwer'] = r;   // landet über die Historie in der Datenbank
+    else { try { localStorage.setItem(REKORD(), JSON.stringify(r)); } catch (e) {} }
+  }
   $('#gesamtText').innerHTML = `von ${zahl(max)} möglichen Punkten · ${zahl(schnitt)} pro Runde` + (karten ? (zustand.stufe === 'leicht' ? ' · Leicht' : ' · Schwer') : '') + (neu ? ' <span class="neu">Neuer Rekord</span>' : '');
   $('#liste').innerHTML = zustand.ergebnisse.map((r, i) =>
     `<li><span>${i + 1}</span><span>${esc(r.ort.name)}</span><span class="km">${r.km === null ? '–' : esc(kmText(r.km))}</span><span class="p">${zahl(r.p)}</span></li>`).join('');
@@ -1931,6 +1966,7 @@ function zeigeRundenliste() {
 // --- Endergebnis mit Rangliste ---
 function multiEnde() {
   clearInterval(zustand.uhr); zustand.phase = 'ende';
+  setTimeout(ladeProfilRekord, 1500);   // der Server archiviert das Spiel gerade – kurz danach neu rechnen
   $('#hud').classList.remove('an', 'knapp'); $('#blatt').classList.remove('an');
   if (!$('#einstellungen').classList.contains('an')) zeigeEbene('ende');
   const reihe = [...multi.spieler].sort((a, b) => b.punkte - a.punkte), platz = reihe.findIndex(x => x.id === multi.ich) + 1;
@@ -2205,6 +2241,7 @@ function zeigeProfil() {
     ? `<button type="button" class="profilauf" data-aktion="profil" aria-label="Mein Profil: ${esc(profil.name)}"><span class="avatar" style="--f:${profil.farbe}" aria-hidden="true">${esc([...profil.name][0].toUpperCase())}</span><span class="wer">${esc(profil.name)}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`
     : `<span class="avatar" aria-hidden="true">?</span><span class="wer">Gast</span><button type="button" data-aktion="anmelden">Anmelden</button>`;
   pinFarbe(profil ? profil.farbe : FARBEN[0]);
+  if (window.GP && GP.profilGeaendert) GP.profilGeaendert();
 }
 
 // Nach dem Anmelden: Name und Farbe aus der Tabelle "profiles" holen
