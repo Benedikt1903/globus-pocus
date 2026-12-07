@@ -1,0 +1,17 @@
+{
+  "name": "Globus Pocus",
+  "short_name": "Globus Pocus",
+  "description": "Wo ist das? Setz deinen Pin – je näher, desto mehr Punkte.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbf3e2",
+  "theme_color": "#0f5a66",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
