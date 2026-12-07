@@ -372,7 +372,7 @@ h1 span{color:var(--terrakotta)}
     <div class="unter" id="gesamtText">von 10.000 möglichen Punkten</div>
     <ol class="liste" id="liste"></ol>
     <button class="knopf" id="nochmal">Nochmal spielen</button>
-    <button class="knopf zweit" id="zumStart">Einstellungen ändern</button>
+    <button class="knopf zweit" id="zumStart">Zurück zum Startbildschirm</button>
   </div>
 </section>
 
@@ -1632,7 +1632,7 @@ function zaehleHoch(el, ziel) {
 
 function zeigeEnde() {
   zustand.phase = 'ende';
-  $('#nochmal').hidden = false; $('#nochmal').textContent = 'Nochmal spielen'; $('#zumStart').textContent = 'Einstellungen ändern'; $('#zumStart').classList.replace('rot', 'zweit');
+  $('#nochmal').hidden = false; $('#nochmal').textContent = 'Nochmal spielen'; $('#zumStart').textContent = 'Zurück zum Startbildschirm'; $('#zumStart').classList.replace('rot', 'zweit');
   $('#hud').classList.remove('an'); $('#blatt').classList.remove('an');
   const max = zustand.runden * MAX_PUNKTE, schnitt = Math.round(zustand.punkte / zustand.runden);
   $('#gesamt').textContent = zahl(zustand.punkte);
