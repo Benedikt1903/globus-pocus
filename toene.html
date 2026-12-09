@@ -41,13 +41,13 @@ a{color:var(--petrol);font-weight:800}
   <ol id="liste"></ol>
   <p class="unter" style="margin-top:22px"><a href="./">Zurück zum Spiel</a></p>
 </main>
-<script src="toene.js?v=1"></script>
+<script src="toene.js?v=2"></script>
 <script>
 // Liste aus den Klängen in toene.js bauen – so stimmt die Probe-Seite immer mit dem Spiel überein
 const liste = document.getElementById('liste');
 Object.entries(TON.KLAENGE).forEach(([name, k], i) => {
   const li = document.createElement('li');
-  li.innerHTML = `<div class="titel">${i + 1}. ${k.titel} <span>im Spiel: ${TON.WAHL[name]}</span></div>
+  li.innerHTML = `<div class="titel">${i + 1}. ${k.titel} <span>im Spiel: ${TON.WAHL[name] === 'aus' ? 'kein Ton' : TON.WAHL[name]}</span></div>
     <div class="paar"><button class="a" data-n="${name}" data-v="A"><b>A</b> ${k.A[0]}</button><button class="b" data-n="${name}" data-v="B"><b>B</b> ${k.B[0]}</button></div>`;
   liste.appendChild(li);
 });

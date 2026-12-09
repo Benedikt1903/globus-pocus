@@ -87,13 +87,14 @@ const TON = (() => {
     klick:      { titel: 'Knopf antippen',        A: ['Leiser Klick', () => ton({ f: 1800, typ: 'triangle', dauer: 0.025, laut: 0.06 })],
                                                   B: ['Kein Ton',  () => {}] }
   };
-  // Die im Spiel verwendete Variante je Klang (wird nach Bennys Auswahl angepasst)
-  const WAHL = { pin: 'A', abgeben: 'A', tick: 'A', tickLetzte: 'A', super: 'A', gut: 'A', mies: 'A', daneben: 'A', ende: 'A', emoji: 'A', klick: 'A' };
+  // Die im Spiel verwendete Variante je Klang – Bennys Auswahl vom 09.12.2026 ('aus' = kein Ton)
+  const WAHL = { pin: 'B', abgeben: 'B', tick: 'A', tickLetzte: 'aus', super: 'A', gut: 'aus', mies: 'aus', daneben: 'A', ende: 'A', emoji: 'aus', klick: 'aus' };
 
   return {
     KLAENGE, WAHL,
     spiele(name, variante) {
       if (!an || !KLAENGE[name]) return;
+      if (!variante && WAHL[name] === 'aus') return;
       try { KLAENGE[name][variante || WAHL[name] || 'A'][1](); } catch (e) {}
     },
     // Zum Anhören auf der Probe-Seite – spielt auch, wenn der Ton im Spiel aus ist

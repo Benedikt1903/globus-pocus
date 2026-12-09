@@ -684,7 +684,7 @@ const AV = {
   }
 };
 </script>
-<script src="toene.js?v=1"></script>
+<script src="toene.js?v=2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
@@ -1505,7 +1505,7 @@ $('#tonChips').querySelectorAll('button').forEach(b => b.setAttribute('aria-pres
 $('#tonChips').addEventListener('click', e => {
   const b = e.target.closest('button[data-ton]'); if (!b) return;
   TON.setzeAn(b.dataset.ton === 'an');
-  if (TON.an()) TON.spiele('gut');   // kurze Hörprobe
+  if (TON.an()) TON.spiele('super');   // kurze Hörprobe
 });
 
 // Einstellungen merken (im Browser dieses Geräts) und beim nächsten Öffnen wiederherstellen
@@ -1634,7 +1634,7 @@ function tick() {
   $('#hud').classList.toggle('knapp', rest > 0 && rest < 10000);
   // Letzte 10 Sekunden: einmal pro Sekunde ticken, bei 3, 2, 1 lauter
   const sek = Math.ceil(rest / 1000);
-  if (rest > 0 && rest < 10000 && zustand.phase === 'raten' && sek !== zustand.tickSek) { zustand.tickSek = sek; TON.spiele(sek <= 3 ? 'tickLetzte' : 'tick'); }
+  if (rest > 0 && rest < 10000 && zustand.phase === 'raten' && sek !== zustand.tickSek) { zustand.tickSek = sek; TON.spiele(sek <= 3 && TON.WAHL.tickLetzte !== 'aus' ? 'tickLetzte' : 'tick');   // ohne eigenen 3-2-1-Ton tickt es normal weiter }
   if (rest <= 0) multi.aktiv ? multiZeitUm() : werteAus();
 }
 
