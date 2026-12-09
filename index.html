@@ -587,6 +587,13 @@ h1 span{color:var(--terrakotta)}
 .profilkopf .unter{margin:6px 0 0}
 #profilFarben button{box-shadow:0 0 0 3px var(--pergament2),0 0 0 5px transparent}
 #profilFarben button[aria-pressed=true]{box-shadow:0 0 0 3px var(--pergament2),0 0 0 5px var(--ink)}
+.pbknoepfe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pbknoepfe .knopf{font-size:17px;min-height:52px;margin:0}
+.textknopf{border:0;background:none;color:var(--terrakotta);font-weight:800;font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:10px 2px;min-height:44px}
+.textknopf[hidden]{display:none}
+.figuren{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.figuren button{aspect-ratio:1;border:0;border-radius:14px;background:#fffaf0;font-size:28px;line-height:1;display:grid;place-items:center;padding:0;box-shadow:0 3px 0 var(--pergament-rand);font-family:system-ui,sans-serif}
+.figuren button[aria-pressed=true]{background:var(--petrol);box-shadow:0 3px 0 var(--petrol-tief)}
 .loeschbox{margin-top:16px;padding:16px;border-radius:18px;background:#fffaf0;box-shadow:0 4px 0 var(--pergament-rand);border:2px solid var(--terrakotta)}
 .loeschbox[hidden]{display:none}
 .loeschbox p{margin:0 0 6px;font-weight:700;line-height:1.45}
@@ -595,6 +602,23 @@ h1 span{color:var(--terrakotta)}
   <div class="karte oben">
     <div class="hkopf"><button class="zurueck" id="profilZurueck" type="button" aria-label="Zurück"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Mein Profil</h2></div>
     <div class="profilkopf"><span class="ava gross" id="profilAva" aria-hidden="true"></span><div style="min-width:0"><div class="pname" id="profilName"></div><p class="unter" id="profilSeit"></p></div></div>
+    <div class="gruppe"><div>Profilbild</div>
+      <div class="reiter" role="tablist" style="margin:0 0 12px">
+        <button type="button" role="tab" id="pbReiterFoto" aria-selected="true">Foto</button>
+        <button type="button" role="tab" id="pbReiterFigur" aria-selected="false">Figur</button>
+      </div>
+      <div id="pbFoto">
+        <div class="pbknoepfe">
+          <button class="knopf" type="button" id="pbKameraKnopf">Foto machen</button>
+          <button class="knopf zweit" type="button" id="pbGalerieKnopf">Aus Galerie</button>
+        </div>
+        <input type="file" id="pbKamera" accept="image/*" capture="user" hidden>
+        <input type="file" id="pbGalerie" accept="image/*" hidden>
+        <button class="textknopf" type="button" id="pbEntfernen" hidden>Foto entfernen</button>
+      </div>
+      <div id="pbFigur" hidden><div class="figuren" id="pbFiguren"></div></div>
+      <p class="klein" id="pbText" role="status"></p>
+    </div>
     <div class="gruppe"><div>Pin-Farbe</div><div class="farben" id="profilFarben"></div><p class="klein" id="profilFarbeText">Gilt ab der nächsten Lobby.</p></div>
     <button class="knopf zweit" id="profilAbmelden" type="button">Abmelden</button>
     <button class="knopf rot" id="profilLoeschen" type="button">Konto löschen</button>
@@ -607,6 +631,54 @@ h1 span{color:var(--terrakotta)}
     </div>
   </div>
 </section>
+<style>
+/* Profilbilder: Foto (rund, Ring in der Pin-Farbe) > Figur (Tier auf Pin-Farbe) > Anfangsbuchstabe */
+.ava{overflow:hidden;flex:none}
+.ava img{width:100%;height:100%;object-fit:cover;display:block}
+.ava.foto{background:var(--pergament2);box-shadow:0 0 0 2px var(--f)}
+.ava .fig{font-size:.62em;line-height:1;text-shadow:none;font-family:system-ui,sans-serif}
+.ava.klein{width:30px;height:30px;font-size:15px}
+.ava.mini{width:22px;height:22px;font-size:11px}
+.profil .ava{width:34px;height:34px;font-size:17px}
+.spielerliste .ava,.rundenliste .ava,.liste .ava{width:30px;height:30px;font-size:15px;vertical-align:middle}
+.mitspieler .ava{width:22px;height:22px;font-size:11px}
+.ava.gross.foto{box-shadow:0 0 0 4px #fffaf0,0 0 0 7px var(--f)}
+.ava.gross .fig{font-size:.78em}
+.avpin .ava .fig{font-size:.7em}
+/* Pin mit rundem Bild-Kopf für die Lobby-Auflösung */
+.avpin{position:relative;width:40px;height:54px}
+.avpin .ava{position:absolute;left:2px;top:2px;width:36px;height:36px;font-size:18px;box-shadow:0 0 0 3px var(--f),0 3px 8px rgb(0 0 0/.35)}
+.avpin::after{content:"";position:absolute;left:12px;top:38px;border-left:8px solid transparent;border-right:8px solid transparent;border-top:14px solid var(--f)}
+</style>
+<script>
+// ===== Profilbilder (Figur oder eigenes Foto) – gemeinsamer Baustein für alle Teile des Spiels =====
+// Fotos liegen im nicht öffentlichen Speicher „profilbilder“. Zum Anzeigen holt das Spiel
+// eine zeitlich begrenzte Adresse (24 h) und merkt sie sich, damit nicht jedes Mal neu gefragt wird.
+const FIGUREN = ['🦊', '🐼', '🐸', '🦁', '🐙', '🦉', '🐧', '🦖', '🐝', '🐨', '🦄', '🐢'];
+const AV = {
+  adressen: new Map(),   // Pfad → { url, bis }
+  async laden(pfade) {
+    const sbx = window.GP && GP.sb && GP.sb();
+    const fehlt = [...new Set((pfade || []).filter(p => p && !(AV.adressen.has(p) && AV.adressen.get(p).bis > Date.now())))];
+    if (!sbx || !fehlt.length) return;
+    try {
+      const { data } = await sbx.storage.from('profilbilder').createSignedUrls(fehlt, 86400);
+      (data || []).forEach(d => { if (d && d.signedUrl) AV.adressen.set(d.path, { url: d.signedUrl, bis: Date.now() + 23 * 3600e3 }); });
+    } catch (e) {}
+  },
+  url: p => (p && AV.adressen.has(p)) ? AV.adressen.get(p).url : null,
+  // s = { name, farbe, figur, bild } → runder Bild-Kreis
+  html(s, klasse = '') {
+    s = s || {};
+    const f = /^#[0-9a-f]{6}$/i.test(s.farbe || '') ? s.farbe : '#0f5a66', u = AV.url(s.bild);
+    const q = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const inhalt = u ? `<img src="${q(u)}" alt="" loading="lazy">`
+      : FIGUREN.includes(s.figur) ? `<span class="fig">${s.figur}</span>`
+      : q([...(s.name || '?')][0].toUpperCase());
+    return `<span class="ava ${u ? 'foto ' : ''}${klasse}" style="--f:${f}" aria-hidden="true">${inhalt}</span>`;
+  }
+};
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
@@ -1719,6 +1791,8 @@ function zeigeEbene(id) { EBENEN.forEach(e => $('#' + e).classList.toggle('an', 
 const einstellungenObjekt = () => Object.fromEntries(FELDER.map(f => [f, zustand[f]]));
 const farbNadel = f => L.divIcon({ className: '', iconSize: [30, 42], iconAnchor: [15, 40], html:
   `<svg class="nadel" width="30" height="42" viewBox="0 0 30 42"><ellipse cx="15" cy="40.5" rx="5" ry="1.6" fill="rgb(0 0 0 / .3)"/><path d="M15 40 C15 40 3 25 3 15 A12 12 0 0 1 27 15 C27 25 15 40 15 40 Z" fill="${f}" stroke="rgb(0 0 0 / .45)" stroke-width="1"/><circle cx="15" cy="15" r="4.6" fill="#fff"/></svg>` });
+// Pin mit rundem Profilbild als Kopf (Lobby-Auflösung)
+const avatarNadel = sp => L.divIcon({ className: '', iconSize: [40, 54], iconAnchor: [20, 52], html: `<div class="avpin" style="--f:${/^#[0-9a-f]{6}$/i.test(sp.farbe) ? sp.farbe : '#888'}">${AV.html(sp)}</div>` });
 const punktHtml = f => `<i class="punkt" style="--f:${/^#[0-9a-f]{6}$/i.test(f) ? f : '#888'}"></i>`;
 const fehlerText = err => {
   const m = (err && err.message) || '';
@@ -1781,13 +1855,14 @@ async function ladeLobby() {
       ladeLauf.nochmal = false;
       const [l, s] = await Promise.all([
         sb().from('lobbies').select('*').eq('id', multi.id).maybeSingle(),
-        sb().from('lobby_spieler').select('profil_id, farbe, punkte, getippt_runde, profiles(name)').eq('lobby_id', multi.id).order('beigetreten')
+        sb().from('lobby_spieler').select('profil_id, farbe, punkte, getippt_runde, profiles(name, figur, bild)').eq('lobby_id', multi.id).order('beigetreten')
       ]);
       if (!multi.aktiv) return;
       if (l.error || s.error) continue;
       if (!l.data) { return lobbyWeg('Diese Lobby gibt es nicht mehr.'); }
       multi.lobby = l.data;
-      multi.spieler = (s.data || []).map(x => ({ id: x.profil_id, name: (x.profiles && x.profiles.name) || 'Spieler', farbe: x.farbe, punkte: x.punkte, getippt: x.getippt_runde }));
+      multi.spieler = (s.data || []).map(x => ({ id: x.profil_id, name: (x.profiles && x.profiles.name) || 'Spieler', farbe: x.farbe, figur: x.profiles && x.profiles.figur, bild: x.profiles && x.profiles.bild, punkte: x.punkte, getippt: x.getippt_runde }));
+      await AV.laden(multi.spieler.map(x => x.bild));
       if (!multi.spieler.some(x => x.id === multi.ich)) { return lobbyWeg('Du bist nicht mehr in dieser Lobby.'); }
       await zeigeLobbyStand();
     } while (ladeLauf && ladeLauf.nochmal);
@@ -1814,7 +1889,7 @@ function zeigeWarteraum() {
   if (!$('#einstellungen').classList.contains('an')) zeigeEbene('warteraum');
   $('#wrCode').innerHTML = [...multi.lobby.code].map(c => `<span>${esc(c)}</span>`).join(''); $('#wrCode').setAttribute('aria-label', 'Lobby-Code ' + multi.lobby.code);
   $('#wrAnzahl').textContent = `(${multi.spieler.length}/8)`;
-  $('#wrSpieler').innerHTML = multi.spieler.map(x => `<li>${punktHtml(x.farbe)}<span>${esc(x.name)}${x.id === multi.ich ? ' <small>(du)</small>' : ''}</span>${x.id === multi.lobby.host_id ? '<small style="margin-left:auto">Host</small>' : ''}</li>`).join('');
+  $('#wrSpieler').innerHTML = multi.spieler.map(x => `<li>${AV.html(x)}<span>${esc(x.name)}${x.id === multi.ich ? ' <small>(du)</small>' : ''}</span>${x.id === multi.lobby.host_id ? '<small style="margin-left:auto">Host</small>' : ''}</li>`).join('');
   $('#wrEinst').textContent = $('#zusammenfassung').textContent = zusammenfassungText();
   const host = istHost(), hostName = (multi.spieler.find(x => x.id === multi.lobby.host_id) || {}).name || 'den Host';
   $('#wrStart').hidden = $('#wrEinstKnopf').hidden = !host;
@@ -1883,7 +1958,7 @@ function starteMultiRunde() {
 function zeigeMitspieler() {
   const r = multi.lobby.runde;
   $('#mitspieler').hidden = multi.spieler.length < 2;
-  $('#mitspieler').innerHTML = multi.spieler.map(x => `<span>${punktHtml(x.farbe)}${esc(x.name)}${x.getippt >= r ? ' <b>✓</b>' : ''}</span>`).join('');
+  $('#mitspieler').innerHTML = multi.spieler.map(x => `<span>${AV.html(x)}${esc(x.name)}${x.getippt >= r ? ' <b>✓</b>' : ''}</span>`).join('');
   $('#punkteAnzeige').textContent = zahl(meinePunkte()) + ' Pkt';
 }
 // Tipp abschicken: per Knopf, oder automatisch, wenn die Zeit abläuft
@@ -1935,8 +2010,8 @@ async function multiAufloesung() {
     const pos = L.latLng(t.lat, t.lng), ab = zielAbstand(pos, ort);
     const fremd = t.profil_id !== multi.ich;
     multi.pinPos[t.profil_id] = pos;
-    const m = L.marker(pos, { icon: farbNadel(sp.farbe), interactive: fremd, zIndexOffset: fremd ? 0 : 500 }).addTo(spielLayer)
-      .bindTooltip(esc(sp.name), { permanent: true, direction: 'top', offset: [0, -40], className: 'pinname' });
+    const m = L.marker(pos, { icon: avatarNadel(sp), interactive: fremd, zIndexOffset: fremd ? 0 : 500 }).addTo(spielLayer)
+      .bindTooltip(esc(sp.name), { permanent: true, direction: 'top', offset: [0, -52], className: 'pinname' });
     if (fremd) m.on('click', () => oeffneEmojis(t.profil_id));   // fremden Pin antippen = Emoji an diese Person
     if (ab.km > 0) L.polyline([pos, ab.punkt], { color: sp.farbe, weight: 2.5, opacity: .9, dashArray: '6 8', interactive: false }).addTo(spielLayer);
     punkte.push(pos, ab.punkt);
@@ -1955,7 +2030,7 @@ function zeigeRundenliste() {
   const reihe = [...multi.spieler].sort((a, b) => ((tippVon(b.id) || {}).punkte || 0) - ((tippVon(a.id) || {}).punkte || 0));
   $('#rundenliste').hidden = multi.spieler.length < 2;
   $('#rundenliste').innerHTML = reihe.map(x => { const t = tippVon(x.id) || {};
-    return `<li>${punktHtml(x.farbe)}<span>${esc(x.name)}</span><span class="km">${t.km === null || t.km === undefined ? 'kein Tipp' : esc(kmText(t.km))}</span><span class="p">+${zahl(t.punkte || 0)}<small>${zahl(x.punkte)} gesamt</small></span></li>`; }).join('');
+    return `<li>${AV.html(x)}<span>${esc(x.name)}</span><span class="km">${t.km === null || t.km === undefined ? 'kein Tipp' : esc(kmText(t.km))}</span><span class="p">+${zahl(t.punkte || 0)}<small>${zahl(x.punkte)} gesamt</small></span></li>`; }).join('');
   $('#punkteAnzeige').textContent = zahl(meinePunkte()) + ' Pkt';
   const host = istHost(), letzte = multi.lobby.runde >= multi.lobby.orte.length;
   const hostName = (multi.spieler.find(x => x.id === multi.lobby.host_id) || {}).name || 'den Host';
@@ -1972,7 +2047,7 @@ function multiEnde() {
   const reihe = [...multi.spieler].sort((a, b) => b.punkte - a.punkte), platz = reihe.findIndex(x => x.id === multi.ich) + 1;
   $('#gesamt').textContent = zahl(meinePunkte());
   $('#gesamtText').textContent = reihe.length > 1 ? `Platz ${platz} von ${reihe.length} · ${zahl(zustand.runden * MAX_PUNKTE)} Punkte möglich` : `von ${zahl(zustand.runden * MAX_PUNKTE)} möglichen Punkten`;
-  $('#liste').innerHTML = reihe.map((x, i) => `<li><span>${i + 1}</span><span>${punktHtml(x.farbe)} ${esc(x.name)}</span><span class="km"></span><span class="p">${zahl(x.punkte)}</span></li>`).join('');
+  $('#liste').innerHTML = reihe.map((x, i) => `<li><span>${i + 1}</span><span>${AV.html(x)} ${esc(x.name)}</span><span class="km"></span><span class="p">${zahl(x.punkte)}</span></li>`).join('');
   const host = istHost(), hostName = (multi.spieler.find(x => x.id === multi.lobby.host_id) || {}).name || 'der Host';
   $('#nochmal').hidden = !host; $('#nochmal').textContent = 'Revanche';
   $('#zumStart').textContent = 'Lobby verlassen'; $('#zumStart').classList.replace('zweit', 'rot');
@@ -2098,10 +2173,12 @@ async function oeffneHistorie() {
   const box = $('#histInhalt');
   box.innerHTML = '<p class="leer">Lade deine Spiele …</p>';
   const { data, error } = await sb().from('spiele')
-    .select('id, art, lobby_code, einstellungen, orte, gespielt_am, spiel_teilnehmer(profil_id, name, farbe, punkte, platz, runden)')
+    .select('id, art, lobby_code, einstellungen, orte, gespielt_am, spiel_teilnehmer(profil_id, name, farbe, punkte, platz, runden, profiles(figur, bild))')
     .order('gespielt_am', { ascending: false }).limit(300);
   if (error) { box.innerHTML = `<p class="leer">Die Historie konnte nicht geladen werden.<br>${esc(error.message)}</p>`; return; }
   historie = (data || []).filter(sp => ichIn(sp));
+  historie.forEach(sp => sp.spiel_teilnehmer.forEach(t => { t.figur = t.profiles && t.profiles.figur; t.bild = t.profiles && t.profiles.bild; }));
+  await AV.laden(historie.flatMap(sp => sp.spiel_teilnehmer.map(t => t.bild)));
   zeigeHistorie();
 }
 
@@ -2122,7 +2199,7 @@ function zeigeHistorie() {
     if (ich.platz === 1) siege++;
     // Bilanz gegen jeden Mitspieler: besser platziert = Sieg, schlechter = Niederlage, gleich = Unentschieden
     for (const o of andere) {
-      const f = freunde.get(o.profil_id) || { name: o.name, farbe: o.farbe, s: 0, n: 0, u: 0 };
+      const f = freunde.get(o.profil_id) || { name: o.name, farbe: o.farbe, figur: o.figur, bild: o.bild, s: 0, n: 0, u: 0 };
       if (ich.platz < o.platz) f.s++; else if (ich.platz > o.platz) f.n++; else f.u++;
       freunde.set(o.profil_id, f);   // neueste Spiele kommen zuerst – Name und Farbe von dort
     }
@@ -2136,7 +2213,7 @@ function zeigeHistorie() {
   if (liste.length) {
     html += '<div class="abschnitt">Gegen deine Freunde · Siege : Niederlagen</div><ul class="hliste">' + liste.map(f => {
       const ges = f.s + f.n || 1;
-      return `<li class="freund">${avaHtml(f.name, f.farbe)}<div style="min-width:0"><div class="wer">${esc(f.name)}</div>
+      return `<li class="freund">${AV.html(f)}<div style="min-width:0"><div class="wer">${esc(f.name)}</div>
         <div class="balkenbilanz" aria-hidden="true"><i style="width:${Math.round(f.s / ges * 100)}%"></i><i style="flex:1"></i></div></div>
         <span class="bilanz">${f.s}<span class="tr"> : </span><span class="n">${f.n}</span></span></li>`;
     }).join('') + '</ul>';
@@ -2158,7 +2235,7 @@ function zeigeSpielDetail(sp) {
   $('#detailTitel').textContent = datumText(sp.gespielt_am);
   $('#detailUnter').textContent = (sp.art === 'lobby' ? 'Lobby ' + (sp.lobby_code || '') : 'Allein') + ' · ' + einstText(sp);
   let html = mehrere
-    ? '<ol class="liste" style="max-height:none;margin:0 0 6px">' + alle.map(t => `<li><span>${t.platz}</span><span>${punktHtml(t.farbe)} ${esc(t.name)}${t === ich ? ' <small style="color:var(--muted)">(du)</small>' : ''}</span><span class="km"></span><span class="p">${zahl(t.punkte)}</span></li>`).join('') + '</ol>'
+    ? '<ol class="liste" style="max-height:none;margin:0 0 6px">' + alle.map(t => `<li><span>${t.platz}</span><span>${AV.html(t)} ${esc(t.name)}${t === ich ? ' <small style="color:var(--muted)">(du)</small>' : ''}</span><span class="km"></span><span class="p">${zahl(t.punkte)}</span></li>`).join('') + '</ol>'
     : `<div class="solosumme">${zahl(ich.punkte)}</div><p class="unter" style="margin-top:0">Punkte · ${zahl(Math.round(ich.punkte / sp.orte.length))} pro Runde</p>`;
   html += '<div class="abschnitt">Runde für Runde</div><ol class="rundenhist">' + sp.orte.map((id, i) => {
     const ort = ORTE.find(o => o.id === id), r = (ich.runden || [])[i] || { km: null, p: 0 };
@@ -2238,7 +2315,7 @@ function zeigeProfil() {
   if (!sb) { box.hidden = true; return; }
   box.hidden = false;
   box.innerHTML = profil
-    ? `<button type="button" class="profilauf" data-aktion="profil" aria-label="Mein Profil: ${esc(profil.name)}"><span class="avatar" style="--f:${profil.farbe}" aria-hidden="true">${esc([...profil.name][0].toUpperCase())}</span><span class="wer">${esc(profil.name)}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`
+    ? `<button type="button" class="profilauf" data-aktion="profil" aria-label="Mein Profil: ${esc(profil.name)}">${AV.html(profil)}<span class="wer">${esc(profil.name)}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`
     : `<span class="avatar" aria-hidden="true">?</span><span class="wer">Gast</span><button type="button" data-aktion="anmelden">Anmelden</button>`;
   pinFarbe(profil ? profil.farbe : FARBEN[0]);
   if (window.GP && GP.profilGeaendert) GP.profilGeaendert();
@@ -2248,8 +2325,11 @@ function zeigeProfil() {
 async function ladeProfil(session) {
   if (!session) { profil = null; zeigeProfil(); return; }
   const meta = session.user.user_metadata || {};
-  const { data } = await sb.from('profiles').select('name, farbe, erstellt_am').eq('id', session.user.id).maybeSingle();
-  profil = { id: session.user.id, name: (data && data.name) || meta.name || 'Spieler', farbe: sichereFarbe((data && data.farbe) || meta.farbe), seit: data && data.erstellt_am };
+  let { data, error } = await sb.from('profiles').select('name, farbe, erstellt_am, figur, bild').eq('id', session.user.id).maybeSingle();
+  if (error) ({ data } = await sb.from('profiles').select('name, farbe, erstellt_am').eq('id', session.user.id).maybeSingle());   // Skript 05 noch nicht ausgeführt
+  profil = { id: session.user.id, name: (data && data.name) || meta.name || 'Spieler', farbe: sichereFarbe((data && data.farbe) || meta.farbe), seit: data && data.erstellt_am,
+             figur: data && data.figur, bild: data && data.bild };
+  await AV.laden([profil.bild]);
   zeigeProfil();
 }
 
@@ -2366,15 +2446,24 @@ $('#profil').addEventListener('click', async e => {
 // ----- Mein Profil: Pin-Farbe ändern, abmelden, Konto löschen -----
 function oeffneProfilseite() {
   if (!profil) return;
-  $('#profilAva').style.setProperty('--f', profil.farbe);
-  $('#profilAva').textContent = [...profil.name][0].toUpperCase();
+  zeigeProfilbild();
   $('#profilName').textContent = profil.name;
   $('#profilSeit').textContent = profil.seit ? 'Dabei seit ' + new Date(profil.seit).toLocaleDateString('de-DE') : '';
   $('#profilFarben').innerHTML = FARBEN.map((f, i) =>
     `<button type="button" style="--f:${f}" data-farbe="${f}" aria-label="Farbe ${i + 1}" aria-pressed="${f === profil.farbe}"></button>`).join('');
-  $('#profilFarbeText').textContent = 'Gilt ab der nächsten Lobby.';
+  $('#profilFarbeText').textContent = 'Gilt ab der nächsten Lobby.'; $('#pbText').textContent = '';
   $('#loeschBox').hidden = true; $('#profilLoeschen').hidden = false; $('#loeschFehler').textContent = '';
   $('#start').classList.remove('an'); $('#profilseite').classList.add('an');
+}
+// Großes Bild oben auf der Profilseite + Auswahl (Foto/Figur) auf den aktuellen Stand bringen
+function zeigeProfilbild(reiter) {
+  const box = $('#profilAva');
+  box.outerHTML = AV.html(profil, 'gross').replace('<span class="ava', '<span id="profilAva" class="ava');
+  const r = reiter || (profil.bild || !profil.figur ? 'foto' : 'figur');
+  $('#pbReiterFoto').setAttribute('aria-selected', r === 'foto'); $('#pbReiterFigur').setAttribute('aria-selected', r === 'figur');
+  $('#pbFoto').hidden = r !== 'foto'; $('#pbFigur').hidden = r !== 'figur';
+  $('#pbEntfernen').hidden = !profil.bild;
+  $('#pbFiguren').innerHTML = FIGUREN.map(f => `<button type="button" data-figur="${f}" aria-label="Figur ${f}" aria-pressed="${!profil.bild && f === profil.figur}">${f}</button>`).join('');
 }
 function schliesseProfilseite() { $('#profilseite').classList.remove('an'); $('#start').classList.add('an'); }
 $('#profilZurueck').addEventListener('click', schliesseProfilseite);
@@ -2384,17 +2473,71 @@ $('#profilFarben').addEventListener('click', async e => {
   if (neu === alt) return;
   // Sofort anzeigen, dann speichern – klappt das nicht, zurück zur alten Farbe
   $('#profilFarben').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  $('#profilAva').style.setProperty('--f', neu);
   const { error } = await sb.from('profiles').update({ farbe: neu }).eq('id', profil.id);
   if (error) {
     $('#profilFarben').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.farbe === alt));
-    $('#profilAva').style.setProperty('--f', alt);
     $('#profilFarbeText').textContent = 'Farbe konnte nicht gespeichert werden – bitte nochmal versuchen.';
     return;
   }
-  profil.farbe = neu; zeigeProfil();
+  profil.farbe = neu; zeigeProfil(); zeigeProfilbild();
   $('#profilFarbeText').textContent = 'Gespeichert – gilt ab der nächsten Lobby.';
 });
+// ----- Profilbild: Reiter, Figur wählen, Foto machen/auswählen, entfernen -----
+$('#pbReiterFoto').addEventListener('click', () => zeigeProfilbild('foto'));
+$('#pbReiterFigur').addEventListener('click', () => zeigeProfilbild('figur'));
+$('#pbKameraKnopf').addEventListener('click', () => $('#pbKamera').click());
+$('#pbGalerieKnopf').addEventListener('click', () => $('#pbGalerie').click());
+const pbMeldung = t => { $('#pbText').textContent = t; };
+// Eine Figur wählen: ersetzt ein vorhandenes Foto
+$('#pbFiguren').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-figur]'); if (!b || !profil) return;
+  const altesBild = profil.bild;
+  const { error } = await sb.from('profiles').update({ figur: b.dataset.figur, bild: null }).eq('id', profil.id);
+  if (error) return pbMeldung('Das hat nicht geklappt – ist das Datenbank-Skript 05 schon ausgeführt?');
+  profil.figur = b.dataset.figur; profil.bild = null;
+  if (altesBild) sb.storage.from('profilbilder').remove([altesBild]);
+  zeigeProfil(); zeigeProfilbild('figur'); pbMeldung('Gespeichert.');
+});
+// Foto auf dem Handy quadratisch zuschneiden und auf 320 × 320 verkleinern (spart Platz und Ladezeit)
+async function verkleinereFoto(datei) {
+  const url = URL.createObjectURL(datei);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const w = img.naturalWidth, h = img.naturalHeight, s = Math.min(w, h);
+    const sx = (w - s) / 2, sy = h > w ? (h - s) * 0.3 : (h - s) / 2;   // Hochformat: etwas weiter oben – dort ist meist das Gesicht
+    const c = document.createElement('canvas'); c.width = c.height = 320;
+    c.getContext('2d').drawImage(img, sx, sy, s, s, 0, 0, 320, 320);
+    return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+  } finally { URL.revokeObjectURL(url); }
+}
+async function ladeFotoHoch(e) {
+  const datei = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!datei || !profil) return;
+  pbMeldung('Foto wird vorbereitet …');
+  let blob;
+  try { blob = await verkleinereFoto(datei); } catch (err) { return pbMeldung('Dieses Bild konnte nicht gelesen werden. Versuch ein anderes.'); }
+  if (!blob) return pbMeldung('Dieses Bild konnte nicht gelesen werden. Versuch ein anderes.');
+  pbMeldung('Foto wird hochgeladen …');
+  const pfad = `${profil.id}/${Date.now()}.jpg`, altesBild = profil.bild;
+  const hoch = await sb.storage.from('profilbilder').upload(pfad, blob, { contentType: 'image/jpeg' });
+  if (hoch.error) return pbMeldung('Hochladen hat nicht geklappt: ' + hoch.error.message);
+  const { error } = await sb.from('profiles').update({ bild: pfad }).eq('id', profil.id);
+  if (error) { sb.storage.from('profilbilder').remove([pfad]); return pbMeldung('Speichern hat nicht geklappt: ' + error.message); }
+  if (altesBild) sb.storage.from('profilbilder').remove([altesBild]);
+  profil.bild = pfad; await AV.laden([pfad]);
+  zeigeProfil(); zeigeProfilbild('foto'); pbMeldung('Gespeichert – so sehen dich deine Mitspieler.');
+}
+$('#pbKamera').addEventListener('change', ladeFotoHoch);
+$('#pbGalerie').addEventListener('change', ladeFotoHoch);
+$('#pbEntfernen').addEventListener('click', async () => {
+  if (!profil || !profil.bild) return;
+  const alt = profil.bild;
+  const { error } = await sb.from('profiles').update({ bild: null }).eq('id', profil.id);
+  if (error) return pbMeldung('Das hat nicht geklappt: ' + error.message);
+  sb.storage.from('profilbilder').remove([alt]);
+  profil.bild = null; zeigeProfil(); zeigeProfilbild('foto'); pbMeldung('Foto entfernt.');
+});
+
 $('#profilAbmelden').addEventListener('click', async () => {
   await sb.auth.signOut(); profil = null; zeigeProfil(); schliesseProfilseite();
 });
@@ -2403,6 +2546,7 @@ $('#loeschenNein').addEventListener('click', () => { $('#loeschBox').hidden = tr
 $('#loeschenJa').addEventListener('click', async () => {
   const knopf = $('#loeschenJa');
   knopf.disabled = true; knopf.textContent = 'Wird gelöscht …'; $('#loeschFehler').textContent = '';
+  if (profil && profil.bild) { try { await sb.storage.from('profilbilder').remove([profil.bild]); } catch (e) {} }
   const { error } = await sb.rpc('konto_loeschen');
   knopf.disabled = false; knopf.textContent = 'Endgültig löschen';
   if (error) { $('#loeschFehler').textContent = 'Das hat nicht geklappt: ' + error.message; return; }
