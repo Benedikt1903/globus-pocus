@@ -602,7 +602,7 @@ h1 span{color:var(--terrakotta)}
   <div class="karte oben">
     <div class="hkopf"><button class="zurueck" id="profilZurueck" type="button" aria-label="Zurück"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Mein Profil</h2></div>
     <div class="profilkopf"><span class="ava gross" id="profilAva" aria-hidden="true"></span><div style="min-width:0"><div class="pname" id="profilName"></div><p class="unter" id="profilSeit"></p></div></div>
-    <div class="gruppe"><div>Profilbild</div>
+    <div class="gruppe" id="pbBereich"><div>Profilbild</div>
       <div class="reiter" role="tablist" style="margin:0 0 12px">
         <button type="button" role="tab" id="pbReiterFoto" aria-selected="true">Foto</button>
         <button type="button" role="tab" id="pbReiterFigur" aria-selected="false">Figur</button>
@@ -656,6 +656,7 @@ h1 span{color:var(--terrakotta)}
 // eine zeitlich begrenzte Adresse (24 h) und merkt sie sich, damit nicht jedes Mal neu gefragt wird.
 const FIGUREN = ['🦊', '🐼', '🐸', '🦁', '🐙', '🦉', '🐧', '🦖', '🐝', '🐨', '🦄', '🐢'];
 const AV = {
+  bereit: null,          // false = Datenbank-Skript 05 fehlt noch → ohne Profilbilder weiterspielen
   adressen: new Map(),   // Pfad → { url, bis }
   async laden(pfade) {
     const sbx = window.GP && GP.sb && GP.sb();
@@ -1855,8 +1856,9 @@ async function ladeLobby() {
       ladeLauf.nochmal = false;
       const [l, s] = await Promise.all([
         sb().from('lobbies').select('*').eq('id', multi.id).maybeSingle(),
-        sb().from('lobby_spieler').select('profil_id, farbe, punkte, getippt_runde, profiles(name, figur, bild)').eq('lobby_id', multi.id).order('beigetreten')
+        sb().from('lobby_spieler').select(AV.bereit === false ? 'profil_id, farbe, punkte, getippt_runde, profiles(name)' : 'profil_id, farbe, punkte, getippt_runde, profiles(name, figur, bild)').eq('lobby_id', multi.id).order('beigetreten')
       ]);
+      if (s.error && AV.bereit !== false) { AV.bereit = false; ladeLauf.nochmal = true; continue; }   // Skript 05 noch nicht ausgeführt → ohne Profilbilder
       if (!multi.aktiv) return;
       if (l.error || s.error) continue;
       if (!l.data) { return lobbyWeg('Diese Lobby gibt es nicht mehr.'); }
@@ -2172,9 +2174,12 @@ async function oeffneHistorie() {
   zeigeEbene('historie');
   const box = $('#histInhalt');
   box.innerHTML = '<p class="leer">Lade deine Spiele …</p>';
-  const { data, error } = await sb().from('spiele')
-    .select('id, art, lobby_code, einstellungen, orte, gespielt_am, spiel_teilnehmer(profil_id, name, farbe, punkte, platz, runden, profiles(figur, bild))')
-    .order('gespielt_am', { ascending: false }).limit(300);
+  const felder = 'id, art, lobby_code, einstellungen, orte, gespielt_am, spiel_teilnehmer(profil_id, name, farbe, punkte, platz, runden' + (AV.bereit === false ? ')' : ', profiles(figur, bild))');
+  let { data, error } = await sb().from('spiele').select(felder).order('gespielt_am', { ascending: false }).limit(300);
+  if (error && AV.bereit !== false) {   // Skript 05 noch nicht ausgeführt → ohne Profilbilder
+    AV.bereit = false;
+    ({ data, error } = await sb().from('spiele').select('id, art, lobby_code, einstellungen, orte, gespielt_am, spiel_teilnehmer(profil_id, name, farbe, punkte, platz, runden)').order('gespielt_am', { ascending: false }).limit(300));
+  }
   if (error) { box.innerHTML = `<p class="leer">Die Historie konnte nicht geladen werden.<br>${esc(error.message)}</p>`; return; }
   historie = (data || []).filter(sp => ichIn(sp));
   historie.forEach(sp => sp.spiel_teilnehmer.forEach(t => { t.figur = t.profiles && t.profiles.figur; t.bild = t.profiles && t.profiles.bild; }));
@@ -2326,6 +2331,7 @@ async function ladeProfil(session) {
   if (!session) { profil = null; zeigeProfil(); return; }
   const meta = session.user.user_metadata || {};
   let { data, error } = await sb.from('profiles').select('name, farbe, erstellt_am, figur, bild').eq('id', session.user.id).maybeSingle();
+  AV.bereit = !error;
   if (error) ({ data } = await sb.from('profiles').select('name, farbe, erstellt_am').eq('id', session.user.id).maybeSingle());   // Skript 05 noch nicht ausgeführt
   profil = { id: session.user.id, name: (data && data.name) || meta.name || 'Spieler', farbe: sichereFarbe((data && data.farbe) || meta.farbe), seit: data && data.erstellt_am,
              figur: data && data.figur, bild: data && data.bild };
@@ -2457,6 +2463,7 @@ function oeffneProfilseite() {
 }
 // Großes Bild oben auf der Profilseite + Auswahl (Foto/Figur) auf den aktuellen Stand bringen
 function zeigeProfilbild(reiter) {
+  $('#pbBereich').hidden = AV.bereit === false;   // erst nach Datenbank-Skript 05 verfügbar
   const box = $('#profilAva');
   box.outerHTML = AV.html(profil, 'gross').replace('<span class="ava', '<span id="profilAva" class="ava');
   const r = reiter || (profil.bild || !profil.figur ? 'foto' : 'figur');
