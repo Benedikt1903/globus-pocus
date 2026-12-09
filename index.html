@@ -347,7 +347,12 @@ h1 span{color:var(--terrakotta)}
 
 <section class="ebene voll" id="einstellungen" aria-label="Einstellungen">
   <div class="karte">
-    <h2>Einstellungen</h2>
+    <div class="ekopf"><h2>Einstellungen</h2>
+      <!-- Ton an/aus: Glocke; ausgeschaltet hell und durchgestrichen -->
+      <button class="tonknopf" id="tonKnopf" type="button" aria-label="Ton" aria-pressed="true">
+        <svg class="glocke-an" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <svg class="glocke-aus" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+      </button></div>
     <p class="unter">Gilt für das nächste Spiel. Deine Auswahl wird auf diesem Gerät gemerkt.</p>
     <div class="gruppe"><div>Kategorie</div><div class="chips" data-feld="kat">
       <button data-wert="alle" aria-pressed="true">Gemischt</button><button data-wert="Hauptstadt" aria-pressed="false">Hauptstädte</button><button data-wert="Stadt" aria-pressed="false">Städte</button><button data-wert="Wahrzeichen" aria-pressed="false">Wahrzeichen</button></div></div>
@@ -361,9 +366,6 @@ h1 span{color:var(--terrakotta)}
     <div class="gruppe" id="bildGruppe" hidden><div>Bilder zum Ort</div><div class="chips" data-feld="bild">
       <button data-wert="an" aria-pressed="true">Mit Bild</button><button data-wert="aus" aria-pressed="false">Ohne Bild</button></div>
       <p class="klein">Fotos von Wikimedia Commons, Fotograf und Lizenz stehen klein unter dem Bild.</p></div>
-    <div class="gruppe"><div>Ton</div><div class="chips" id="tonChips">
-      <button data-ton="an" aria-pressed="true">Ton an</button><button data-ton="aus" aria-pressed="false">Ton aus</button></div>
-      <p class="klein">Nur auf diesem Gerät. Am iPhone bleibt es bei eingeschaltetem Stummschalter trotzdem still.</p></div>
     <button class="knopf" id="fertig">Fertig</button>
   </div>
 </section>
@@ -494,6 +496,14 @@ h1 span{color:var(--terrakotta)}
 .voll .karte.oben{margin:0 auto auto}
 .hkopf{display:flex;align-items:center;gap:12px;margin-bottom:16px}
 .hkopf h2{font-size:30px}
+/* Einstellungen: Überschrift links, runder Glocken-Knopf (Ton an/aus) rechts */
+.ekopf{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tonknopf{flex:none;width:48px;height:48px;border-radius:50%;border:none;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  background:var(--petrol);color:var(--pergament);box-shadow:0 4px 0 var(--petrol-tief);transition:transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .25s}
+.tonknopf .glocke-aus{display:none}
+.tonknopf[aria-pressed="false"]{background:var(--pergament2);color:#8a7a5a;box-shadow:0 4px 0 var(--pergament-rand)}
+.tonknopf[aria-pressed="false"] .glocke-an{display:none}
+.tonknopf[aria-pressed="false"] .glocke-aus{display:block}
 .hkopf .unter{margin:2px 0 0;font-size:13px}
 .zurueck{width:46px;height:46px;flex:none;border:0;border-radius:50%;background:var(--petrol);color:var(--pergament);display:grid;place-items:center;box-shadow:0 3px 0 var(--petrol-tief)}
 .kacheln{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -554,6 +564,8 @@ h1 span{color:var(--terrakotta)}
 .knopf.gedrueckt{transform:translateY(5px);box-shadow:0 1px 0 var(--senf-schatten)}
 .knopf.rot.gedrueckt{box-shadow:0 1px 0 var(--terrakotta-schatten)}
 .knopf.petrol.gedrueckt{box-shadow:0 1px 0 var(--petrol-tief)}
+.tonknopf.gedrueckt{transform:translateY(4px);box-shadow:0 0 0 var(--petrol-tief)}
+.tonknopf[aria-pressed="false"].gedrueckt{box-shadow:0 0 0 var(--pergament-rand)}
 .knopf.zweit.gedrueckt{transform:translateY(4px);box-shadow:0 1px 0 var(--pergament-rand)}
 .rekordpille.gedrueckt{transform:translateY(3px);box-shadow:0 0 0 var(--senf-schatten)}
 .zurueck.gedrueckt,.hudknopf.gedrueckt,.weltknopf.gedrueckt{transform:translateY(3px);box-shadow:0 0 0 var(--petrol-tief)}
@@ -566,7 +578,7 @@ h1 span{color:var(--terrakotta)}
 <script>
 // Drück-Gefühl: Klasse "gedrueckt" beim Antippen setzen und frühestens nach 0,11 s wieder entfernen
 (() => {
-  const ZIELE = '.knopf, .rekordpille, .zurueck, .hudknopf, .weltknopf, .spielzeile, .chips button, .farben button, .reiter button, .profil button, .ortbild, .emojiknopf, .el-reihe button';
+  const ZIELE = '.knopf, .tonknopf, .rekordpille, .zurueck, .hudknopf, .weltknopf, .spielzeile, .chips button, .farben button, .reiter button, .profil button, .ortbild, .emojiknopf, .el-reihe button';
   document.addEventListener('pointerdown', e => {
     const b = e.target.closest(ZIELE);
     if (!b || b.disabled) return;
@@ -1501,10 +1513,12 @@ document.querySelectorAll('.chips').forEach(gruppe => gruppe.addEventListener('c
 }));
 
 // Ton an/aus – eine Einstellung nur für dieses Gerät (gilt nicht für die ganze Lobby)
-$('#tonChips').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.ton === 'an') === TON.an()));
-$('#tonChips').addEventListener('click', e => {
-  const b = e.target.closest('button[data-ton]'); if (!b) return;
-  TON.setzeAn(b.dataset.ton === 'an');
+// Glocke oben rechts: Antippen schaltet um, aria-pressed steuert das Aussehen (durchgestrichen = aus)
+const tonKnopf = $('#tonKnopf');
+const zeigeTon = () => { tonKnopf.setAttribute('aria-pressed', TON.an()); tonKnopf.setAttribute('aria-label', TON.an() ? 'Ton ist an – antippen zum Ausschalten' : 'Ton ist aus – antippen zum Einschalten'); };
+zeigeTon();
+tonKnopf.addEventListener('click', () => {
+  TON.setzeAn(!TON.an()); zeigeTon();
   if (TON.an()) TON.spiele('super');   // kurze Hörprobe
 });
 
