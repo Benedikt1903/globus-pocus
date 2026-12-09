@@ -1634,7 +1634,7 @@ function tick() {
   $('#hud').classList.toggle('knapp', rest > 0 && rest < 10000);
   // Letzte 10 Sekunden: einmal pro Sekunde ticken, bei 3, 2, 1 lauter
   const sek = Math.ceil(rest / 1000);
-  if (rest > 0 && rest < 10000 && zustand.phase === 'raten' && sek !== zustand.tickSek) { zustand.tickSek = sek; TON.spiele(sek <= 3 && TON.WAHL.tickLetzte !== 'aus' ? 'tickLetzte' : 'tick');   // ohne eigenen 3-2-1-Ton tickt es normal weiter }
+  if (rest > 0 && rest < 10000 && zustand.phase === 'raten' && sek !== zustand.tickSek) { zustand.tickSek = sek; TON.spiele(sek <= 3 && TON.WAHL.tickLetzte !== 'aus' ? 'tickLetzte' : 'tick'); }   // ohne eigenen 3-2-1-Ton tickt es normal weiter
   if (rest <= 0) multi.aktiv ? multiZeitUm() : werteAus();
 }
 
