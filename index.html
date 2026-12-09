@@ -361,6 +361,9 @@ h1 span{color:var(--terrakotta)}
     <div class="gruppe" id="bildGruppe" hidden><div>Bilder zum Ort</div><div class="chips" data-feld="bild">
       <button data-wert="an" aria-pressed="true">Mit Bild</button><button data-wert="aus" aria-pressed="false">Ohne Bild</button></div>
       <p class="klein">Fotos von Wikimedia Commons, Fotograf und Lizenz stehen klein unter dem Bild.</p></div>
+    <div class="gruppe"><div>Ton</div><div class="chips" id="tonChips">
+      <button data-ton="an" aria-pressed="true">Ton an</button><button data-ton="aus" aria-pressed="false">Ton aus</button></div>
+      <p class="klein">Nur auf diesem Gerät. Am iPhone bleibt es bei eingeschaltetem Stummschalter trotzdem still.</p></div>
     <button class="knopf" id="fertig">Fertig</button>
   </div>
 </section>
@@ -568,6 +571,7 @@ h1 span{color:var(--terrakotta)}
     const b = e.target.closest(ZIELE);
     if (!b || b.disabled) return;
     b.classList.add('gedrueckt');
+    if (window.TON) TON.spiele('klick');
     const start = performance.now();
     const los = () => {
       removeEventListener('pointerup', los); removeEventListener('pointercancel', los);
@@ -680,6 +684,7 @@ const AV = {
   }
 };
 </script>
+<script src="toene.js?v=1"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
@@ -1495,6 +1500,14 @@ document.querySelectorAll('.chips').forEach(gruppe => gruppe.addEventListener('c
   speichereEinstellungen(); zeigeZusammenfassung();
 }));
 
+// Ton an/aus – eine Einstellung nur für dieses Gerät (gilt nicht für die ganze Lobby)
+$('#tonChips').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.ton === 'an') === TON.an()));
+$('#tonChips').addEventListener('click', e => {
+  const b = e.target.closest('button[data-ton]'); if (!b) return;
+  TON.setzeAn(b.dataset.ton === 'an');
+  if (TON.an()) TON.spiele('gut');   // kurze Hörprobe
+});
+
 // Einstellungen merken (im Browser dieses Geräts) und beim nächsten Öffnen wiederherstellen
 const EINSTELLUNGEN = 'geoguesser-einstellungen';
 const FELDER = ['kat', 'runden', 'zeit', 'stufe', 'bild'];
@@ -1619,6 +1632,9 @@ function tick() {
   $('#sek').textContent = Math.ceil(rest / 1000);
   $('#balken').classList.toggle('knapp', rest < 10000);
   $('#hud').classList.toggle('knapp', rest > 0 && rest < 10000);
+  // Letzte 10 Sekunden: einmal pro Sekunde ticken, bei 3, 2, 1 lauter
+  const sek = Math.ceil(rest / 1000);
+  if (rest > 0 && rest < 10000 && zustand.phase === 'raten' && sek !== zustand.tickSek) { zustand.tickSek = sek; TON.spiele(sek <= 3 ? 'tickLetzte' : 'tick'); }
   if (rest <= 0) multi.aktiv ? multiZeitUm() : werteAus();
 }
 
@@ -1628,6 +1644,7 @@ function tick() {
 map.on('click', e => {
   if (zustand.phase !== 'raten') return;
   zustand.tipp = e.latlng.wrap();
+  TON.spiele('pin');
   spielLayer.clearLayers();
   const pin = L.marker(zustand.tipp, { icon: pinIcon, draggable: true, autoPan: true, keyboard: false }).addTo(spielLayer);
   pin.on('dragend', () => { zustand.tipp = pin.getLatLng().wrap(); });
@@ -1648,6 +1665,8 @@ function werteAus() {
   const p = km === null ? 0 : punkteFuer(km);
   zustand.punkte += p;
   zustand.ergebnisse.push({ ort, km, p });
+  if (zustand.tipp) TON.spiele('abgeben');
+  setTimeout(() => TON.ergebnis(p), zustand.tipp ? 350 : 0);
 
   // Karte: Zielzone (grün), Ziel, eigener Pin und Verbindungslinie zum nächsten Punkt der Zone
   zeichneZone(ort);
@@ -1720,6 +1739,7 @@ function zeigeEnde() {
     `<li><span>${i + 1}</span><span>${esc(r.ort.name)}</span><span class="km">${r.km === null ? '–' : esc(kmText(r.km))}</span><span class="p">${zahl(r.p)}</span></li>`).join('');
   zeigeRekord();
   $('#ende').classList.add('an');
+  TON.spiele('ende');
   soloSpeichern();
 }
 // Angemeldet? Dann landet das Spiel in der Historie („Meine Spiele“). Gäste: nur der Rekord auf dem Gerät.
@@ -1967,6 +1987,7 @@ function zeigeMitspieler() {
 async function multiAbgeben() {
   if (zustand.phase !== 'raten') return;
   zustand.phase = 'gewartet';
+  if (zustand.tipp) TON.spiele('abgeben');
   spielLayer.eachLayer(x => x.dragging && x.dragging.disable());
   const ort = zustand.liste[zustand.nr - 1], ab = zustand.tipp ? zielAbstand(zustand.tipp, ort) : null;
   const km = ab ? ab.km : null, p = km === null ? 0 : punkteFuer(km);
@@ -2002,6 +2023,8 @@ async function multiAufloesung() {
   const { data } = await sb().from('tipps').select('profil_id, lat, lng, km, punkte').eq('lobby_id', multi.id).eq('runde', l.runde);
   if (multi.lobby.status !== 'aufloesung' || multi.lobby.runde !== l.runde) return;
   multi.tipps = data || [];
+  const meinTipp = multi.tipps.find(t => t.profil_id === multi.ich);
+  TON.ergebnis(meinTipp ? meinTipp.punkte : 0);
   spielLayer.clearLayers(); multi.pinPos = {}; multi.sticker = {}; schliesseEmojis();
   zeichneZone(ort);
   const ziel = L.latLng(ort.lat, ort.lng), punkte = [ziel];
@@ -2043,6 +2066,7 @@ function zeigeRundenliste() {
 // --- Endergebnis mit Rangliste ---
 function multiEnde() {
   clearInterval(zustand.uhr); zustand.phase = 'ende';
+  TON.spiele('ende');
   setTimeout(ladeProfilRekord, 1500);   // der Server archiviert das Spiel gerade – kurz danach neu rechnen
   $('#hud').classList.remove('an', 'knapp'); $('#blatt').classList.remove('an');
   if (!$('#einstellungen').classList.contains('an')) zeigeEbene('ende');
@@ -2129,6 +2153,7 @@ function zeigeEmoji(p, selbst) {
     emojiEmpfangen[p.von] = Date.now();
   }
   const an = p.an && multi.spieler.find(x => x.id === p.an);
+  if (!selbst) TON.spiele('emoji');
   const wer = p.von === multi.ich ? 'Du' : von.name;
   emojiFlug(p.e, an ? `${wer} → ${an.id === multi.ich ? 'dich' : an.name}` : wer);
   // Gezielt bei der Auflösung: das Emoji klebt für alle sichtbar am Pin der Person
