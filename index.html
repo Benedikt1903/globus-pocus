@@ -168,6 +168,9 @@ button:focus-visible{outline:3px solid var(--terrakotta);outline-offset:3px}
 .texte{flex:1;min-width:0}
 .ortbild{flex:none;position:relative;width:clamp(64px,18vw,88px);aspect-ratio:4/3;padding:0;border:3px solid #fff;border-radius:12px;overflow:hidden;background:var(--pergament2);cursor:zoom-in;box-shadow:0 3px 8px rgb(0 0 0/.22);transform:rotate(-3deg);margin:4px 2px}
 .ortbild[hidden]{display:none}
+.ortbild.flagge{transform:rotate(-2deg);background:#fff}
+.nurflagge .ortbild{width:clamp(120px,36vw,160px)}
+.nurflagge .ortname{color:var(--muted);letter-spacing:.2em}
 .ortbild img{display:block;width:100%;height:100%;object-fit:cover}
 .lupe{position:absolute;right:2px;bottom:2px;width:18px;height:18px;border-radius:6px;background:rgb(0 0 0/.55);color:#fff;display:grid;place-items:center}
 .quelle{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -357,7 +360,7 @@ h1 span{color:var(--terrakotta)}
       </button></div>
     <p class="unter">Gilt für das nächste Spiel. Deine Auswahl wird auf diesem Gerät gemerkt.</p>
     <div class="gruppe"><div>Kategorie</div><div class="chips" data-feld="kat">
-      <button data-wert="alle" aria-pressed="true">Gemischt</button><button data-wert="Hauptstadt" aria-pressed="false">Hauptstädte</button><button data-wert="Stadt" aria-pressed="false">Städte</button><button data-wert="Wahrzeichen" aria-pressed="false">Wahrzeichen</button></div></div>
+      <button data-wert="alle" aria-pressed="true">Gemischt</button><button data-wert="Hauptstadt" aria-pressed="false">Hauptstädte</button><button data-wert="Stadt" aria-pressed="false">Städte</button><button data-wert="Wahrzeichen" aria-pressed="false">Wahrzeichen</button><button data-wert="Land" aria-pressed="false">Länder</button><button data-wert="Flagge" aria-pressed="false">Nur Flagge</button></div></div>
     <div class="gruppe"><div>Runden</div><div class="chips" data-feld="runden">
       <button data-wert="5" aria-pressed="false">5</button><button data-wert="10" aria-pressed="true">10</button><button data-wert="15" aria-pressed="false">15</button><button data-wert="20" aria-pressed="false">20</button></div></div>
     <div class="gruppe"><div>Zeit pro Runde</div><div class="chips" data-feld="zeit">
@@ -663,7 +666,7 @@ h1 span{color:var(--terrakotta)}
     <div class="vs" id="hfVs"></div>
     <div id="hfWahl">
       <div class="gruppe"><div>Kategorie</div><div class="chips" data-dfeld="kat">
-        <button data-wert="alle" aria-pressed="true">Gemischt</button><button data-wert="Hauptstadt" aria-pressed="false">Hauptstädte</button><button data-wert="Stadt" aria-pressed="false">Städte</button><button data-wert="Wahrzeichen" aria-pressed="false">Wahrzeichen</button></div></div>
+        <button data-wert="alle" aria-pressed="true">Gemischt</button><button data-wert="Hauptstadt" aria-pressed="false">Hauptstädte</button><button data-wert="Stadt" aria-pressed="false">Städte</button><button data-wert="Wahrzeichen" aria-pressed="false">Wahrzeichen</button><button data-wert="Land" aria-pressed="false">Länder</button><button data-wert="Flagge" aria-pressed="false">Nur Flagge</button></div></div>
       <div class="gruppe"><div>Runden</div><div class="chips" data-dfeld="runden">
         <button data-wert="5" aria-pressed="false">5</button><button data-wert="10" aria-pressed="true">10</button><button data-wert="15" aria-pressed="false">15</button><button data-wert="20" aria-pressed="false">20</button></div></div>
       <div class="gruppe"><div>Zeit pro Runde</div><div class="chips" data-dfeld="zeit">
@@ -868,7 +871,7 @@ const AV = {
 // ===== 1. Die Orte (aus data/orte.json) =====
 // Jede Zeile: [ID, Name, Land, Breite, Länge, Kategorie (H=Hauptstadt, S=Stadt, W=Wahrzeichen), Schwierigkeit 1–3]
 // Quelle: Wikidata. Schwierigkeit = wie bekannt ein Ort ist (Zahl der Wikipedia-Sprachversionen).
-const KATEGORIE = { H: 'Hauptstadt', S: 'Stadt', W: 'Wahrzeichen' };
+const KATEGORIE = { H: 'Hauptstadt', S: 'Stadt', W: 'Wahrzeichen', L: 'Land' };
 const ORTE = [
 ["Q237","Vatikanstadt","Vatikanstadt",41.904,12.453,"H",1],
 ["Q3733","Conakry","Guinea",9.509,-13.712,"H",3],
@@ -1362,7 +1365,202 @@ const ORTE = [
 ["Q724970","Wat Arun","Thailand",13.744,100.489,"W",3],
 ["Q1025100","Ayutthaya","Thailand",14.352,100.558,"W",3],
 ["Q864862","Gateway of India","Indien",18.922,72.835,"W",3],
-["Q2209873","Tigernest (Taktshang)","Bhutan",27.492,89.363,"W",3]
+["Q2209873","Tigernest (Taktshang)","Bhutan",27.492,89.363,"W",3],
+// Länder (Kategorie „Länder“ / „Nur Flagge“): ID L-<Ländercode>, „land“ = Kontinent, Lage = Mitte des Landes
+["L-AF","Afghanistan","Asien",33.84,66,"L",1],
+["L-EG","Ägypten","Afrika",26.5,29.86,"L",1],
+["L-AL","Albanien","Europa",41.14,20.05,"L",1],
+["L-DZ","Algerien","Afrika",28.16,2.62,"L",1],
+["L-AD","Andorra","Europa",42.54,1.56,"L",2],
+["L-AO","Angola","Afrika",-12.33,17.56,"L",2],
+["L-AG","Antigua und Barbuda","Nordamerika",17.08,-61.79,"L",3],
+["L-GQ","Äquatorialguinea","Afrika",1.57,10.47,"L",3],
+["L-AR","Argentinien","Südamerika",-35.18,-65.16,"L",1],
+["L-AM","Armenien","Asien",40.29,44.93,"L",1],
+["L-AZ","Aserbaidschan","Asien",40.34,47.66,"L",1],
+["L-ET","Äthiopien","Afrika",8.62,39.6,"L",2],
+["L-AU","Australien","Ozeanien",-25.57,134.36,"L",1],
+["L-BS","Bahamas","Nordamerika",24.7,-78.04,"L",3],
+["L-BH","Bahrain","Asien",26.04,50.54,"L",2],
+["L-BD","Bangladesch","Asien",23.9,90.22,"L",1],
+["L-BB","Barbados","Nordamerika",13.18,-59.56,"L",3],
+["L-BY","Belarus","Europa",53.53,28.03,"L",1],
+["L-BE","Belgien","Europa",50.64,4.64,"L",1],
+["L-BZ","Belize","Nordamerika",17.19,-88.72,"L",3],
+["L-BJ","Benin","Afrika",9.64,2.33,"L",3],
+["L-BT","Bhutan","Asien",27.41,90.4,"L",2],
+["L-BO","Bolivien","Südamerika",-16.71,-64.69,"L",3],
+["L-BA","Bosnien und Herzegowina","Europa",44.17,17.77,"L",1],
+["L-BW","Botswana","Afrika",-22.18,23.8,"L",3],
+["L-BR","Brasilien","Südamerika",-10.84,-53.12,"L",1],
+["L-BN","Brunei","Asien",4.49,114.59,"L",2],
+["L-BG","Bulgarien","Europa",42.77,25.22,"L",1],
+["L-BF","Burkina Faso","Afrika",12.27,-1.75,"L",2],
+["L-BI","Burundi","Afrika",-3.36,29.88,"L",3],
+["L-CL","Chile","Südamerika",-35.75,-71.31,"L",1],
+["L-CN","China","Asien",36.62,103.8,"L",1],
+["L-CR","Costa Rica","Nordamerika",9.98,-84.19,"L",3],
+["L-DK","Dänemark","Europa",56.24,9.36,"L",1],
+["L-DE","Deutschland","Europa",51.09,10.37,"L",1],
+["L-DM","Dominica","Nordamerika",15.44,-61.36,"L",3],
+["L-DO","Dominikanische Republik","Nordamerika",18.89,-70.51,"L",3],
+["L-DJ","Dschibuti","Afrika",11.75,42.56,"L",3],
+["L-EC","Ecuador","Südamerika",-1.45,-78.39,"L",2],
+["L-CI","Elfenbeinküste","Afrika",7.63,-5.57,"L",3],
+["L-SV","El Salvador","Nordamerika",13.74,-88.87,"L",3],
+["L-ER","Eritrea","Afrika",15.36,38.84,"L",2],
+["L-EE","Estland","Europa",58.69,25.83,"L",1],
+["L-SZ","Eswatini","Afrika",-26.56,31.48,"L",3],
+["L-FJ","Fidschi","Ozeanien",-17.82,177.97,"L",3],
+["L-FI","Finnland","Europa",64.5,26.28,"L",1],
+["L-FR","Frankreich","Europa",46.62,2.45,"L",1],
+["L-GA","Gabun","Afrika",-0.59,11.79,"L",3],
+["L-GM","Gambia","Afrika",13.45,-15.4,"L",2],
+["L-GE","Georgien","Asien",42.17,43.51,"L",1],
+["L-GH","Ghana","Afrika",7.95,-1.22,"L",2],
+["L-GD","Grenada","Nordamerika",12.12,-61.68,"L",3],
+["L-GR","Griechenland","Europa",39.48,22.58,"L",1],
+["L-GT","Guatemala","Nordamerika",15.69,-90.36,"L",3],
+["L-GN","Guinea","Afrika",10.44,-10.94,"L",3],
+["L-GW","Guinea-Bissau","Afrika",12.06,-14.92,"L",2],
+["L-GY","Guyana","Südamerika",4.79,-58.98,"L",3],
+["L-HT","Haiti","Nordamerika",18.93,-72.68,"L",3],
+["L-HN","Honduras","Nordamerika",14.82,-86.62,"L",3],
+["L-IN","Indien","Asien",22.91,79.59,"L",1],
+["L-ID","Indonesien","Asien",-0.19,114.01,"L",1],
+["L-IQ","Irak","Asien",33.04,43.74,"L",1],
+["L-IR","Iran","Asien",32.58,54.27,"L",1],
+["L-IE","Irland","Europa",53.17,-8.13,"L",1],
+["L-IS","Island","Europa",65,-18.57,"L",1],
+["L-IL","Israel","Asien",31.46,35,"L",1],
+["L-IT","Italien","Europa",43.53,12.15,"L",1],
+["L-JM","Jamaika","Nordamerika",18.16,-77.31,"L",3],
+["L-JP","Japan","Asien",36.65,137.99,"L",1],
+["L-YE","Jemen","Asien",15.94,47.54,"L",2],
+["L-JO","Jordanien","Asien",31.25,36.77,"L",2],
+["L-KH","Kambodscha","Asien",12.72,104.91,"L",2],
+["L-CM","Kamerun","Afrika",5.69,12.74,"L",2],
+["L-CA","Kanada","Nordamerika",57.93,-102.37,"L",1],
+["L-CV","Kap Verde","Afrika",15.08,-23.64,"L",3],
+["L-KZ","Kasachstan","Asien",48.16,67.29,"L",1],
+["L-QA","Katar","Asien",25.31,51.18,"L",2],
+["L-KE","Kenia","Afrika",0.6,37.8,"L",1],
+["L-KG","Kirgisistan","Asien",41.46,74.53,"L",2],
+["L-KI","Kiribati","Ozeanien",1.85,-157.37,"L",3],
+["L-CO","Kolumbien","Südamerika",3.91,-73.08,"L",1],
+["L-KM","Komoren","Afrika",-11.65,43.34,"L",3],
+["L-CD","Demokratische Republik Kongo","Afrika",-2.88,23.64,"L",2],
+["L-CG","Republik Kongo","Afrika",-0.84,15.22,"L",2],
+["L-KP","Nordkorea","Asien",40.15,127.19,"L",2],
+["L-KR","Südkorea","Asien",36.46,127.87,"L",1],
+["L-HR","Kroatien","Europa",45.16,16.42,"L",1],
+["L-CU","Kuba","Nordamerika",21.61,-78.94,"L",2],
+["L-KW","Kuwait","Asien",29.32,47.56,"L",2],
+["L-LA","Laos","Asien",18.5,103.74,"L",2],
+["L-LS","Lesotho","Afrika",-29.58,28.23,"L",3],
+["L-LV","Lettland","Europa",56.85,24.91,"L",1],
+["L-LB","Libanon","Asien",33.92,35.88,"L",1],
+["L-LR","Liberia","Afrika",6.45,-9.32,"L",3],
+["L-LY","Libyen","Afrika",27.03,18.01,"L",2],
+["L-LI","Liechtenstein","Europa",47.14,9.54,"L",2],
+["L-LT","Litauen","Europa",55.33,23.89,"L",1],
+["L-LU","Luxemburg","Europa",49.77,6.07,"L",2],
+["L-MG","Madagaskar","Afrika",-19.38,46.7,"L",2],
+["L-MW","Malawi","Afrika",-13.22,34.29,"L",3],
+["L-MY","Malaysia","Asien",3.62,114.72,"L",1],
+["L-MV","Malediven","Asien",4.2,73.5,"L",3],
+["L-ML","Mali","Afrika",17.35,-3.54,"L",2],
+["L-MT","Malta","Europa",35.89,14.44,"L",2],
+["L-MA","Marokko","Afrika",29.84,-8.46,"L",2],
+["L-MH","Marshallinseln","Ozeanien",7.11,171.19,"L",3],
+["L-MR","Mauretanien","Afrika",20.26,-10.35,"L",3],
+["L-MU","Mauritius","Afrika",-20.28,57.57,"L",3],
+["L-MX","Mexiko","Nordamerika",23.94,-102.51,"L",1],
+["L-FM","Mikronesien","Ozeanien",6.89,158.23,"L",3],
+["L-MD","Moldau","Europa",47.19,28.46,"L",2],
+["L-MC","Monaco","Europa",43.75,7.41,"L",1],
+["L-MN","Mongolei","Asien",46.83,103.05,"L",2],
+["L-ME","Montenegro","Europa",42.79,19.24,"L",2],
+["L-MZ","Mosambik","Afrika",-17.27,35.53,"L",2],
+["L-MM","Myanmar","Asien",21.22,96.49,"L",3],
+["L-NA","Namibia","Afrika",-22.13,17.21,"L",2],
+["L-NR","Nauru","Ozeanien",-0.52,166.93,"L",3],
+["L-NP","Nepal","Asien",28.25,83.92,"L",2],
+["L-NZ","Neuseeland","Ozeanien",-43.97,170.53,"L",2],
+["L-NI","Nicaragua","Nordamerika",12.85,-85.03,"L",2],
+["L-NL","Niederlande","Europa",52.28,5.64,"L",1],
+["L-NE","Niger","Afrika",17.42,9.39,"L",3],
+["L-NG","Nigeria","Afrika",9.6,8.09,"L",2],
+["L-MK","Nordmazedonien","Europa",41.6,21.68,"L",2],
+["L-NO","Norwegen","Europa",64.24,13.91,"L",1],
+["L-OM","Oman","Asien",20.58,56.09,"L",3],
+["L-AT","Österreich","Europa",47.59,14.13,"L",1],
+["L-TL","Osttimor","Asien",-8.81,125.92,"L",3],
+["L-PK","Pakistan","Asien",29.95,69.34,"L",2],
+["L-PW","Palau","Ozeanien",7.51,134.58,"L",3],
+["L-PA","Panama","Nordamerika",8.52,-80.11,"L",3],
+["L-PG","Papua-Neuguinea","Ozeanien",-6.61,144.24,"L",3],
+["L-PY","Paraguay","Südamerika",-23.23,-58.4,"L",2],
+["L-PE","Peru","Südamerika",-9.15,-74.38,"L",1],
+["L-PH","Philippinen","Asien",15.96,121.42,"L",2],
+["L-PL","Polen","Europa",52.13,19.39,"L",1],
+["L-PT","Portugal","Europa",39.68,-7.98,"L",1],
+["L-RW","Ruanda","Afrika",-1.99,29.92,"L",2],
+["L-RO","Rumänien","Europa",45.85,24.97,"L",1],
+["L-RU","Russland","Europa",61.66,99.06,"L",1],
+["L-SB","Salomonen","Ozeanien",-9.62,160.17,"L",3],
+["L-ZM","Sambia","Afrika",-13.46,27.77,"L",2],
+["L-WS","Samoa","Ozeanien",-13.63,-172.44,"L",3],
+["L-SM","San Marino","Europa",43.94,12.46,"L",3],
+["L-ST","São Tomé und Príncipe","Afrika",0.24,6.61,"L",3],
+["L-SA","Saudi-Arabien","Asien",24.12,44.54,"L",2],
+["L-SE","Schweden","Europa",62.83,16.73,"L",1],
+["L-CH","Schweiz","Europa",46.8,8.21,"L",2],
+["L-SN","Senegal","Afrika",14.37,-14.47,"L",2],
+["L-RS","Serbien","Europa",44.22,20.79,"L",1],
+["L-SC","Seychellen","Afrika",-4.66,55.48,"L",3],
+["L-SL","Sierra Leone","Afrika",8.57,-11.79,"L",3],
+["L-ZW","Simbabwe","Afrika",-19,29.85,"L",2],
+["L-SG","Singapur","Asien",1.36,103.82,"L",1],
+["L-SK","Slowakei","Europa",48.71,19.48,"L",1],
+["L-SI","Slowenien","Europa",46.12,14.8,"L",2],
+["L-SO","Somalia","Afrika",4.75,45.71,"L",2],
+["L-ES","Spanien","Europa",40.4,-3.56,"L",1],
+["L-LK","Sri Lanka","Asien",7.61,80.7,"L",3],
+["L-KN","St. Kitts und Nevis","Nordamerika",17.33,-62.75,"L",3],
+["L-LC","St. Lucia","Nordamerika",13.89,-60.97,"L",3],
+["L-VC","St. Vincent und die Grenadinen","Nordamerika",13.25,-61.2,"L",3],
+["L-ZA","Südafrika","Afrika",-29.01,25.16,"L",2],
+["L-SD","Sudan","Afrika",15.99,29.94,"L",2],
+["L-SS","Südsudan","Afrika",7.31,30.25,"L",3],
+["L-SR","Suriname","Südamerika",4.13,-55.91,"L",3],
+["L-SY","Syrien","Asien",35.03,38.51,"L",1],
+["L-TJ","Tadschikistan","Asien",38.53,71.01,"L",2],
+["L-TZ","Tansania","Afrika",-6.28,34.8,"L",3],
+["L-TH","Thailand","Asien",15.13,101.01,"L",1],
+["L-TG","Togo","Afrika",8.53,0.96,"L",2],
+["L-TO","Tonga","Ozeanien",-21.17,-175.22,"L",3],
+["L-TT","Trinidad und Tobago","Nordamerika",10.42,-61.29,"L",3],
+["L-TD","Tschad","Afrika",15.33,18.64,"L",2],
+["L-CZ","Tschechien","Europa",49.73,15.31,"L",1],
+["L-TN","Tunesien","Afrika",34.12,9.55,"L",2],
+["L-TR","Türkei","Asien",38.99,35.42,"L",1],
+["L-TM","Turkmenistan","Asien",39.12,59.37,"L",2],
+["L-TV","Tuvalu","Ozeanien",-8.524,179.196,"L",3],
+["L-UG","Uganda","Afrika",1.27,32.37,"L",2],
+["L-UA","Ukraine","Europa",49.16,31.25,"L",1],
+["L-HU","Ungarn","Europa",47.16,19.4,"L",1],
+["L-UY","Uruguay","Südamerika",-32.8,-56.02,"L",2],
+["L-UZ","Usbekistan","Asien",41.76,63.13,"L",2],
+["L-VU","Vanuatu","Ozeanien",-15.23,166.85,"L",3],
+["L-VE","Venezuela","Südamerika",7.12,-66.19,"L",1],
+["L-AE","Vereinigte Arabische Emirate","Asien",23.9,54.31,"L",2],
+["L-US","USA","Nordamerika",39.53,-99.14,"L",1],
+["L-GB","Vereinigtes Königreich","Europa",53.94,-2.51,"L",1],
+["L-VN","Vietnam","Asien",16.65,106.3,"L",2],
+["L-CF","Zentralafrikanische Republik","Afrika",6.57,20.47,"L",3],
+["L-CY","Zypern","Asien",34.92,33.01,"L",2],
+["L-VA","Vatikanstadt","Europa",41.9,12.43,"L",1]
 ].map(([id, name, land, lat, lng, k, schwierigkeit]) => ({ id, name, land, lat, lng, kategorie: KATEGORIE[k], schwierigkeit }));
 // ===== Zielzonen =====
 // Manche Ziele sind keine Punkte, sondern Flächen: Seen, Riffe, Gebirge, Parks, die Chinesische Mauer.
@@ -1406,8 +1604,56 @@ function naechsterPunkt(p, a, b) {
   return L.latLng(a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]));
 }
 const zwischen = (a, b, f) => L.latLng(a.lat + (b.lat - a.lat) * f, a.lng + (b.lng - a.lng) * f);
+// ===== Länder: Treffer = irgendwo im Land =====
+// Die Umrisse (laender.json, aus Natural Earth, vereinfacht auf ca. 5 km) werden erst geladen,
+// wenn ein Spiel mit Ländern beginnt. An der Grenze gibt es 10 km Spielraum, bei Kleinstaaten 20 km.
+const istLand = ort => !!ort && ort.kategorie === 'Land';
+const nurFlagge = () => zustand.kat === 'Flagge';
+const LAND_KLEIN = new Set(["VA", "MC", "NR", "SM", "MV", "LI", "SC", "KN", "GD", "VC", "MH", "MT", "PW", "AG", "AD", "BB", "TO", "LC", "SG", "FM", "BH", "DM", "KI", "ST", "KM", "MU", "WS", "LU", "CV"]);
+const LAND_KREIS = { 'L-TV': [-8.0, 178.6, 350] };   // Tuvalu: keine Umrisse in den Kartendaten → Kreis über die Inseln
+let laenderUmrisse = null, laenderLaden = null;
+function ladeLaender() {
+  if (!laenderLaden) laenderLaden = fetch('laender.json?v=1').then(r => r.json()).then(d => { laenderUmrisse = d; }).catch(() => { laenderLaden = null; });
+  return laenderLaden;
+}
+const mitLaendern = (liste, weiter) => liste.some(istLand) ? ladeLaender().finally(weiter) : weiter();
+// Liegt der Punkt im Ring? (Strahl-Methode: zählt, wie oft ein Strahl nach rechts die Grenze kreuzt)
+function imRing(lat, lng, r) {
+  let drin = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [y1, x1] = r[i], [y2, x2] = r[j];
+    if ((y1 > lat) !== (y2 > lat) && lng < (x2 - x1) * (lat - y1) / (y2 - y1) + x1) drin = !drin;
+  }
+  return drin;
+}
+function landAbstand(tipp, ort) {
+  const code = ort.id.slice(2), polys = laenderUmrisse && laenderUmrisse[code], kreis = LAND_KREIS[ort.id];
+  if (kreis || !polys) {   // Kreis (Tuvalu) bzw. Notlösung, falls die Umrisse nicht geladen sind
+    const m = L.latLng(kreis ? kreis[0] : ort.lat, kreis ? kreis[1] : ort.lng), r = kreis ? kreis[2] : 50, d = entfernungKm(tipp, m);
+    return d <= r ? { km: 0, punkt: tipp } : { km: d - r, punkt: zwischen(m, tipp, r / d) };
+  }
+  // Im Land? Auch eine Weltbreite weiter prüfen (Russland und Fidschi reichen über die Datumsgrenze)
+  for (const off of [0, 360, -360]) for (const p of polys)
+    if (imRing(tipp.lat, tipp.lng + off, p[0]) && !p.slice(1).some(loch => imRing(tipp.lat, tipp.lng + off, loch))) return { km: 0, punkt: tipp };
+  // Sonst: nächster Punkt auf der Grenze
+  let d = Infinity, naechster = null;
+  for (const off of [0, 360, -360]) {
+    const tp = L.latLng(tipp.lat, tipp.lng + off);
+    for (const p of polys) for (const r of p) for (let i = 0; i < r.length; i++) {
+      const pkt = naechsterPunkt(tp, r[i], r[(i + 1) % r.length]), dd = entfernungKm(tp, pkt);
+      if (dd < d) { d = dd; naechster = L.latLng(pkt.lat, pkt.lng - off); }
+    }
+  }
+  if (d <= (LAND_KLEIN.has(code) ? 20 : 10)) return { km: 0, punkt: tipp };
+  return { km: d, punkt: naechster };
+}
+// Punkte: Länder sind leichter – daneben gibt es höchstens 700 Punkte, je weiter weg, desto weniger
+const punkteFuerOrt = (ort, km) => !istLand(ort) ? punkteFuer(km) : km === 0 ? MAX_PUNKTE : Math.round(700 * Math.exp(-km / 1500));
+const abstandText = (ort, km) => istLand(ort) && km === 0 ? 'im Land ✓' : kmText(km);
+
 // Entfernung vom Tipp zur Zielzone: { km: 0 = Volltreffer in der Zone, punkt: nächster Punkt der Zone }
 function zielAbstand(tipp, ort) {
+  if (istLand(ort)) return landAbstand(tipp, ort);
   const z = ZONEN[ort.id], mitte = L.latLng(ort.lat, ort.lng);
   if (!z) return { km: entfernungKm(tipp, mitte), punkt: mitte };
   let naechster = mitte, d = entfernungKm(tipp, mitte), halb = z;
@@ -1654,7 +1900,7 @@ async function ladeProfilRekord() {
   const beste = {};
   for (const t of data || []) {
     const n = t.spiele && t.spiele.orte ? t.spiele.orte.length : 0;
-    if (!n) continue;
+    if (!n || ['Land', 'Flagge'].includes(t.spiele.einstellungen && t.spiele.einstellungen.kat)) continue;   // Länder zählen nicht für den Rekord
     const stufe = (t.spiele.einstellungen && t.spiele.einstellungen.stufe) || 'schwer', schnitt = Math.round(t.punkte / n);
     if (!beste[stufe] || schnitt > beste[stufe].schnitt) beste[stufe] = { schnitt, punkte: t.punkte, runden: n };
   }
@@ -1664,7 +1910,7 @@ async function ladeProfilRekord() {
 window.GP = window.GP || {};
 GP.profilGeaendert = () => { ladeProfilRekord(); if (typeof pruefeDuelle === 'function') { einladungenAbbestellen(); duell.liste = []; duell.geladen = 0; pruefeDuelle(true); } };   // wird vom Anmelde-Skript bei An-/Abmelden aufgerufen
 zeigeRekord();
-$('#ortZahl').textContent = ORTE.length;
+$('#ortZahl').textContent = ORTE.filter(o => !istLand(o)).length;
 
 // ===== 6. Einstellungen auf dem Startbildschirm =====
 document.querySelectorAll('.chips').forEach(gruppe => gruppe.addEventListener('click', e => {
@@ -1705,14 +1951,14 @@ function ladeEinstellungen() {
 }
 // Kurzfassung der Auswahl auf dem Startbildschirm, z. B. "Gemischt · 10 Runden · 45 s · Schwer"
 function zusammenfassungText() {
-  const kat = { alle: 'Gemischt', Hauptstadt: 'Hauptstädte', Stadt: 'Städte', Wahrzeichen: 'Wahrzeichen' }[zustand.kat];
+  const kat = { alle: 'Gemischt', Hauptstadt: 'Hauptstädte', Stadt: 'Städte', Wahrzeichen: 'Wahrzeichen', Land: 'Länder', Flagge: 'Nur Flagge' }[zustand.kat];
   const teile = [kat, zustand.runden + ' Runden', zustand.zeit + ' s'];
   if (karten) teile.push(zustand.stufe === 'leicht' ? 'Leicht' : 'Schwer');
   if (BILDER) teile.push(zustand.bild === 'an' ? 'mit Bild' : 'ohne Bild');
   return teile.join(' · ');
 }
 function zeigeZusammenfassung() {
-  const kat = { alle: 'Gemischt', Hauptstadt: 'Hauptstädte', Stadt: 'Städte', Wahrzeichen: 'Wahrzeichen' }[zustand.kat];
+  const kat = { alle: 'Gemischt', Hauptstadt: 'Hauptstädte', Stadt: 'Städte', Wahrzeichen: 'Wahrzeichen', Land: 'Länder', Flagge: 'Nur Flagge' }[zustand.kat];
   const teile = [kat, zustand.runden + ' Runden', zustand.zeit + ' s'];
   if (karten) teile.push(zustand.stufe === 'leicht' ? 'Leicht' : 'Schwer');
   if (BILDER) teile.push(zustand.bild === 'an' ? 'mit Bild' : 'ohne Bild');
@@ -1737,14 +1983,15 @@ fetch('bilder.json').then(r => r.ok ? r.json() : null).then(b => {
   if (!b) return;
   BILDER = b; $('#bildGruppe').hidden = false; zeigeZusammenfassung();
 }).catch(() => {});
-const bildFuer = ort => (BILDER && zustand.bild === 'an' && BILDER[ort.id]) || null;
+const bildFuer = ort => istLand(ort) ? ['flaggen/' + ort.id.slice(2).toLowerCase() + '.svg', 'flag-icons', 'MIT-Lizenz', 'https://github.com/lipis/flag-icons']   // Länder: immer die Flagge
+  : (BILDER && zustand.bild === 'an' && BILDER[ort.id]) || null;
 function zeigeBild(ort) {
   const b = bildFuer(ort), fig = $('#ortbild'), quelle = $('#ortbildQuelle');
   if (!b) { fig.hidden = true; quelle.textContent = ''; return; }
   const img = $('#ortbildImg');
   img.onerror = () => { fig.hidden = true; quelle.textContent = ''; };
   img.src = b[0];
-  quelle.innerHTML = `Foto: <a href="${esc(b[3])}" target="_blank" rel="noopener">${esc(b[1])}</a> · ${esc(b[2])}`;
+  quelle.innerHTML = `${istLand(ort) ? 'Flagge' : 'Foto'}: <a href="${esc(b[3])}" target="_blank" rel="noopener">${esc(b[1])}</a> · ${esc(b[2])}`;
   fig.hidden = false;
   // Bild der nächsten Runde schon vorladen, damit es sofort da ist
   const naechster = zustand.liste[zustand.nr], nb = naechster && bildFuer(naechster);
@@ -1760,6 +2007,9 @@ $('#grossbild').addEventListener('click', e => { if (!e.target.closest('a')) $('
 addEventListener('keydown', e => { if (e.key === 'Escape') $('#grossbild').hidden = true; });
 
 // ===== 7. Spielablauf =====
+// Welche Orte gehören zur gewählten Kategorie? „Gemischt“ = Städte und Wahrzeichen (ohne Länder)
+const passtZurKategorie = o => zustand.kat === 'alle' ? o.kategorie !== 'Land'
+  : zustand.kat === 'Land' || zustand.kat === 'Flagge' ? o.kategorie === 'Land' : o.kategorie === zustand.kat;
 function mischen(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 // Zuletzt gespielte Orte merken (die letzten 250), damit sich nichts zu schnell wiederholt
@@ -1774,9 +2024,9 @@ function starteSpiel(feste) {
     Object.assign(zustand, { nr: 0, punkte: 0, ergebnisse: [] });
     $('#start').classList.remove('an'); $('#ende').classList.remove('an');
     $('#hud').classList.add('an'); $('#blatt').classList.add('an');
-    return naechsteRunde();
+    return mitLaendern(zustand.liste, naechsteRunde);
   }
-  const pool = ORTE.filter(o => zustand.kat === 'alle' || o.kategorie === zustand.kat);
+  const pool = ORTE.filter(passtZurKategorie);
   // Orte, die du zuletzt hattest, kommen erst wieder dran, wenn die anderen aufgebraucht sind
   const zuletzt = new Set(leseZuletzt());
   const frisch = mischen(pool.filter(o => !zuletzt.has(o.id))), alt = mischen(pool.filter(o => zuletzt.has(o.id)));
@@ -1789,7 +2039,7 @@ function starteSpiel(feste) {
   Object.assign(zustand, { nr: 0, punkte: 0, ergebnisse: [] });
   $('#start').classList.remove('an'); $('#ende').classList.remove('an');
   $('#hud').classList.add('an'); $('#blatt').classList.add('an');
-  naechsteRunde();
+  mitLaendern(zustand.liste, naechsteRunde);
 }
 
 function naechsteRunde() {
@@ -1798,8 +2048,12 @@ function naechsteRunde() {
   const ort = zustand.liste[zustand.nr - 1];
   $('#rundeAnzeige').textContent = `${zustand.nr}/${zustand.runden}`; $('#rundeAnzeige').setAttribute('aria-label', `Runde ${zustand.nr} von ${zustand.runden}`);
   $('#punkteAnzeige').textContent = zahl(zustand.punkte) + ' Pkt';
-  $('#art').textContent = { Hauptstadt: 'Wo liegt diese Hauptstadt?', Stadt: 'Wo liegt diese Stadt?', Wahrzeichen: 'Wo steht dieses Wahrzeichen?' }[ort.kategorie];
-  $('#ortname').textContent = ort.name;
+  const verdeckt = istLand(ort) && nurFlagge();   // „Nur Flagge“: Name erst bei der Auflösung
+  $('#art').textContent = verdeckt ? 'Welches Land ist das?'
+    : { Hauptstadt: 'Wo liegt diese Hauptstadt?', Stadt: 'Wo liegt diese Stadt?', Wahrzeichen: 'Wo steht dieses Wahrzeichen?', Land: 'Wo liegt dieses Land?' }[ort.kategorie];
+  $('#ortname').textContent = verdeckt ? '???' : ort.name;
+  $('#blatt').classList.toggle('nurflagge', verdeckt);
+  $('#ortbild').classList.toggle('flagge', istLand(ort));
   zeigeBild(ort);
   passeNamenAn();
   $('#hinweis').textContent = 'Tippe auf die Karte, um deinen Pin zu setzen. Zoomen mit zwei Fingern.';
@@ -1848,7 +2102,7 @@ function werteAus() {
   const ort = zustand.liste[zustand.nr - 1], ziel = L.latLng(ort.lat, ort.lng);
   const abstand = zustand.tipp ? zielAbstand(zustand.tipp, ort) : null;
   const km = abstand ? abstand.km : null;
-  const p = km === null ? 0 : punkteFuer(km);
+  const p = km === null ? 0 : punkteFuerOrt(ort, km);
   zustand.punkte += p;
   zustand.ergebnisse.push({ ort, km, p });
   if (zustand.tipp) TON.spiele('abgeben');
@@ -1856,7 +2110,7 @@ function werteAus() {
 
   // Karte: Zielzone (grün), Ziel, eigener Pin und Verbindungslinie zum nächsten Punkt der Zone
   zeichneZone(ort);
-  L.marker(ziel, { icon: zielIcon, interactive: false, zIndexOffset: 1000 }).addTo(spielLayer);
+  if (!istLand(ort)) L.marker(ziel, { icon: zielIcon, interactive: false, zIndexOffset: 1000 }).addTo(spielLayer);
   // Ausschnitt so wählen, dass Pin und Ziel im freien Bereich liegen – zwischen der Anzeige oben
   // und dem Blatt unten. Das Blatt hat erst jetzt seine endgültige Höhe, daher messen wir danach.
   if (zustand.tipp && km > 0) L.polyline([zustand.tipp, abstand.punkt], { color: '#ffffff', weight: 3, opacity: .9, dashArray: '6 8', interactive: false }).addTo(spielLayer);
@@ -1864,7 +2118,8 @@ function werteAus() {
   // Blatt unten: Ergebnis anzeigen
   $('#art').textContent = ort.kategorie + ' · ' + ort.land;
   $('#hinweis').hidden = true; $('#ergebnis').hidden = false;
-  $('#entfernung').textContent = km === null ? 'kein Tipp' : kmText(km);
+  $('#entfernung').textContent = km === null ? 'kein Tipp' : abstandText(ort, km);
+  if (istLand(ort)) { $('#ortname').textContent = ort.name; $('#blatt').classList.remove('nurflagge'); passeNamenAn(); }
   zaehleHoch($('#rundenpunkte'), p);
   $('#punkteAnzeige').textContent = zahl(zustand.punkte) + ' Pkt';
   $('#aktion').disabled = false;
@@ -1875,7 +2130,16 @@ function werteAus() {
 // Zielzone grün einzeichnen: Kreis (Städte, Gebiete) oder breites Band (Riff, Mauer, Kanal, See)
 const ZONEN_STIL = { color: '#22b357', weight: 1.5, opacity: .9, fillColor: '#22b357', fillOpacity: .2, interactive: false };
 let zonenBaender = [];
+let landGrenzen = null;   // Ausschnitt des Landes für die Auflösung
 function zeichneZone(ort) {
+  landGrenzen = null;
+  if (istLand(ort)) {   // Das ganze Land leuchtet grün
+    const kreis = LAND_KREIS[ort.id], polys = laenderUmrisse && laenderUmrisse[ort.id.slice(2)];
+    const form = kreis ? L.circle([kreis[0], kreis[1]], { ...ZONEN_STIL, radius: kreis[2] * 1000 })
+      : polys ? L.polygon(polys, { ...ZONEN_STIL, fillOpacity: .3 }) : L.circle([ort.lat, ort.lng], { ...ZONEN_STIL, radius: 50000 });
+    form.addTo(spielLayer); landGrenzen = form.getBounds();
+    return;
+  }
   const z = ZONEN[ort.id]; zonenBaender = [];
   if (!z) return;
   if (typeof z === 'number') { L.circle([ort.lat, ort.lng], { ...ZONEN_STIL, radius: z * 1000 }).addTo(spielLayer); return; }
@@ -1898,6 +2162,7 @@ map.on('zoomend', bandBreiten);
 function zeigeAufloesung(ziel, abstand) {
   const oben = $('#hud').offsetHeight + 30, unten = $('#blatt').offsetHeight + 30;
   const punkte = zustand.tipp ? [zustand.tipp, abstand.punkt, ziel] : [ziel];
+  if (landGrenzen) punkte.push(landGrenzen.getSouthWest(), landGrenzen.getNorthEast());
   map.fitBounds(L.latLngBounds(punkte), { paddingTopLeft: [40, oben], paddingBottomRight: [40, unten], maxZoom: zustand.tipp ? 6 : 4, animate: false });
 }
 
@@ -1915,13 +2180,14 @@ function zeigeEnde() {
   if (duell.aktiv) return duellEnde();   // Duell: eigener Abschluss (speichern, Vergleich)
   const max = zustand.runden * MAX_PUNKTE, schnitt = Math.round(zustand.punkte / zustand.runden);
   $('#gesamt').textContent = zahl(zustand.punkte);
-  const alt = leseRekord(), neu = !alt || schnitt > alt.schnitt;
+  const zaehlt = !['Land', 'Flagge'].includes(zustand.kat);   // Länder sind leichter → zählen nicht für den Rekord
+  const alt = leseRekord(), neu = zaehlt && (!alt || schnitt > alt.schnitt);
   if (neu) {
     const r = { schnitt, punkte: zustand.punkte, runden: zustand.runden };
     if (angemeldet() && profilRekorde) profilRekorde[zustand.stufe || 'schwer'] = r;   // landet über die Historie in der Datenbank
     else { try { localStorage.setItem(REKORD(), JSON.stringify(r)); } catch (e) {} }
   }
-  $('#gesamtText').innerHTML = `von ${zahl(max)} möglichen Punkten · ${zahl(schnitt)} pro Runde` + (karten ? (zustand.stufe === 'leicht' ? ' · Leicht' : ' · Schwer') : '') + (neu ? ' <span class="neu">Neuer Rekord</span>' : '');
+  $('#gesamtText').innerHTML = `von ${zahl(max)} möglichen Punkten · ${zahl(schnitt)} pro Runde` + (karten ? (zustand.stufe === 'leicht' ? ' · Leicht' : ' · Schwer') : '') + (neu ? ' <span class="neu">Neuer Rekord</span>' : '') + (zaehlt ? '' : ' · Länder zählen nicht für den Rekord');
   $('#liste').innerHTML = zustand.ergebnisse.map((r, i) =>
     `<li><span>${i + 1}</span><span>${esc(r.ort.name)}</span><span class="km">${r.km === null ? '–' : esc(kmText(r.km))}</span><span class="p">${zahl(r.p)}</span></li>`).join('');
   zeigeRekord();
@@ -2136,7 +2402,7 @@ $('#wrVerlassen').addEventListener('click', verlasseLobby);
 // Host lost die Orte aus (wie im Einzelspiel: zuletzt gespielte Orte kommen später dran)
 async function multiSpielStarten() {
   if (!istHost()) return;
-  const pool = ORTE.filter(o => zustand.kat === 'alle' || o.kategorie === zustand.kat);
+  const pool = ORTE.filter(passtZurKategorie);
   const zuletzt = new Set(leseZuletzt());
   const liste = [...mischen(pool.filter(o => !zuletzt.has(o.id))), ...mischen(pool.filter(o => zuletzt.has(o.id)))].slice(0, zustand.runden);
   merkeZuletzt(liste.map(o => o.id));
@@ -2152,6 +2418,7 @@ const meinePunkte = () => (multi.spieler.find(x => x.id === multi.ich) || {}).pu
 function starteMultiRunde() {
   const l = multi.lobby;
   zustand.liste = l.orte.map(id => ORTE.find(o => o.id === id) || ORTE[0]);
+  if (zustand.liste.some(istLand)) ladeLaender();   // Umrisse für die Wertung der Länder
   zustand.runden = l.orte.length; zustand.nr = l.runde - 1; zustand.punkte = meinePunkte();
   multi.beendet = 0; multi.meins = null;
   zeigeEbene(null);
@@ -2183,7 +2450,7 @@ async function multiAbgeben() {
   if (zustand.tipp) TON.spiele('abgeben');
   spielLayer.eachLayer(x => x.dragging && x.dragging.disable());
   const ort = zustand.liste[zustand.nr - 1], ab = zustand.tipp ? zielAbstand(zustand.tipp, ort) : null;
-  const km = ab ? ab.km : null, p = km === null ? 0 : punkteFuer(km);
+  const km = ab ? ab.km : null, p = km === null ? 0 : punkteFuerOrt(ort, km);
   multi.meins = { km, p };
   $('#hinweis').textContent = 'Dein Tipp ist abgegeben.';
   $('#aktion').disabled = true; $('#aktion').textContent = 'Warten auf die anderen …'; $('#aktion').classList.remove('rot');
@@ -2221,7 +2488,8 @@ async function multiAufloesung() {
   spielLayer.clearLayers(); multi.pinPos = {}; multi.sticker = {}; schliesseEmojis();
   zeichneZone(ort);
   const ziel = L.latLng(ort.lat, ort.lng), punkte = [ziel];
-  L.marker(ziel, { icon: zielIcon, interactive: false, zIndexOffset: 1000 }).addTo(spielLayer);
+  if (landGrenzen) punkte.push(landGrenzen.getSouthWest(), landGrenzen.getNorthEast());
+  if (!istLand(ort)) L.marker(ziel, { icon: zielIcon, interactive: false, zIndexOffset: 1000 }).addTo(spielLayer);
   for (const t of multi.tipps) {
     if (t.lat === null || t.lng === null) continue;
     const sp = multi.spieler.find(x => x.id === t.profil_id) || { name: '?', farbe: '#888888' };
@@ -2237,7 +2505,8 @@ async function multiAufloesung() {
   const ich = multi.tipps.find(t => t.profil_id === multi.ich);
   $('#art').textContent = ort.kategorie + ' · ' + ort.land;
   $('#hinweis').hidden = true; $('#mitspieler').hidden = true; $('#ergebnis').hidden = false;
-  $('#entfernung').textContent = !ich || ich.km === null ? 'kein Tipp' : kmText(ich.km);
+  $('#entfernung').textContent = !ich || ich.km === null ? 'kein Tipp' : abstandText(ort, ich.km);
+  if (istLand(ort)) { $('#ortname').textContent = ort.name; $('#blatt').classList.remove('nurflagge'); passeNamenAn(); }
   zaehleHoch($('#rundenpunkte'), ich ? ich.punkte : 0);
   zeigeRundenliste(); zeigeEmojiKnopf();
   const oben = $('#hud').offsetHeight + 30, unten = $('#blatt').offsetHeight + 30;
@@ -2371,7 +2640,7 @@ function emojiFlug(e, text) {
 // ===== 10. Historie: Meine Spiele =====
 // Gespeichert wird auf dem Server (Tabellen spiele + spiel_teilnehmer). Lobby-Spiele archiviert der
 // Server selbst beim Spielende, Solo-Spiele schickt soloSpeichern(). Hier wird nur gelesen und angezeigt.
-const KAT_NAME = { alle: 'Gemischt', Hauptstadt: 'Hauptstädte', Stadt: 'Städte', Wahrzeichen: 'Wahrzeichen' };
+const KAT_NAME = { alle: 'Gemischt', Hauptstadt: 'Hauptstädte', Stadt: 'Städte', Wahrzeichen: 'Wahrzeichen', Land: 'Länder', Flagge: 'Nur Flagge' };
 let historie = [];
 const datumText = d => {
   const t = new Date(d), heute = new Date(), gestern = new Date(Date.now() - 864e5);
