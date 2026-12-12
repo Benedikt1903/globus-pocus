@@ -466,29 +466,45 @@ h1 span{color:var(--terrakotta)}
 .pinname::before{display:none}
 </style>
 <section class="ebene voll" id="lobbymenue" aria-label="Mit Freunden spielen">
-  <div class="karte">
-    <h2>Mit Freunden spielen</h2>
-    <p class="unter">Duell: Fordere einen Freund heraus – jeder spielt, wann er Zeit hat.</p>
-    <div class="menuezeile">
-      <button class="knopf rot mitzahl" id="menueDuelle" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 17.5L21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2"/></svg>Duelle<span class="zahlpunkt" id="duelleZahl" hidden></span></button>
-      <button class="knopf petrol" id="menueFreunde" type="button">Freunde</button>
+  <div class="karte oben">
+    <div class="hkopf"><button class="zurueck" id="lobbyZurueck" type="button" aria-label="Zurück"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Mit Freunden</h2></div>
+    <!-- Drei Wege: Freundesliste, Duelle (zeitversetzt), Live-Lobby (alle gleichzeitig) -->
+    <div class="menuekarten">
+      <button class="menuekarte petrol" id="menueFreunde" type="button"><span class="titel"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6"/><circle cx="17" cy="9" r="2.8"/><path d="M16 14.2c3 .2 5 2 5.5 5.3"/></svg>Freunde</span><span class="text" id="menueFreundeText">Deine Freundesliste – suchen, einladen, herausfordern.</span></button>
+      <button class="menuekarte rot" id="menueDuelle" type="button"><span class="titel"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 17.5L21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2"/></svg>Duelle</span><span class="text">Fordere einen Freund heraus – jeder spielt, wann er Zeit hat.</span><span class="kartepill" id="duelleZahl" hidden></span></button>
+      <button class="menuekarte senf" id="menueLive" type="button"><span class="titel"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>Live-Lobby</span><span class="text">Alle gleichzeitig – Lobby eröffnen oder mit Code beitreten.</span></button>
     </div>
-    <div class="abschnitt" style="margin-top:26px">Lobby · alle gleichzeitig</div>
-    <p class="unter" style="margin-top:0">Eröffne eine Lobby und schick deinen Freunden den Link – oder tritt mit einem Code bei.</p>
+  </div>
+</section>
+<section class="ebene voll" id="livelobby" aria-label="Live-Lobby">
+  <div class="karte oben">
+    <div class="hkopf"><button class="zurueck" id="liveZurueck" type="button" aria-label="Zurück"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Live-Lobby</h2></div>
+    <p class="unter" style="margin-top:0">Alle spielen gleichzeitig dieselben Orte. Eröffne eine Lobby und lade Freunde ein – oder tritt mit einem Code bei.</p>
     <button class="knopf" id="lobbyNeu" type="button">Lobby eröffnen</button>
     <div class="codezeile">
       <input id="lobbyCode" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Lobby-Code">
       <button class="knopf" id="lobbyRein" type="button">Beitreten</button>
     </div>
     <p class="fehler" id="lobbyFehler" role="alert"></p>
-    <button class="knopf zweit" id="lobbyZurueck" type="button">Zurück</button>
+  </div>
+</section>
+<section class="ebene voll" id="einladen" aria-label="Freunde einladen">
+  <div class="karte oben">
+    <div class="hkopf"><button class="zurueck" id="einladenZurueck" type="button" aria-label="Zurück zur Lobby"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Freunde einladen</h2></div>
+    <p class="unter" style="margin-top:0">Wähle aus, wen du in die Lobby <b id="elCode"></b> holen willst.</p>
+    <div id="einladenListe"></div>
+    <button class="knopf" id="einladenLos" type="button" disabled>Einladen</button>
+    <p class="fehler" id="einladenFehler" role="alert"></p>
+    <p class="klein mitte">Deine Freunde sehen die Einladung sofort im Spiel. Push-Nachrichten aufs Handy kommen später dazu – wer gerade nicht spielt, bekommt sie am besten zusätzlich per Einladungslink.</p>
   </div>
 </section>
 <section class="ebene voll" id="warteraum" aria-label="Lobby">
   <div class="karte">
     <div class="art">Lobby-Code</div>
     <div class="lobbycode" id="wrCode">––––</div>
+    <button class="knopf petrol" id="wrEinladen" type="button" style="margin-top:12px">Freunde einladen</button>
     <button class="knopf zweit" id="wrTeilen" type="button">Einladungslink teilen</button>
+    <p class="hinweiszeile mitte" id="wrHinweis" role="status"></p>
     <div class="gruppe" style="margin-top:16px"><div>Spieler <span id="wrAnzahl"></span></div><ul class="spielerliste" id="wrSpieler"></ul></div>
     <p class="auswahl">Einstellungen: <span id="wrEinst"></span></p>
     <p class="hinweis" id="wrWarten" style="text-align:center;margin-top:12px" hidden></p>
@@ -586,7 +602,7 @@ h1 span{color:var(--terrakotta)}
 <script>
 // Drück-Gefühl: Klasse "gedrueckt" beim Antippen setzen und frühestens nach 0,11 s wieder entfernen
 (() => {
-  const ZIELE = '.knopf, .tonknopf, .duellbanner, .kleinknopf, button.dzeile, .rekordpille, .zurueck, .hudknopf, .weltknopf, .spielzeile, .chips button, .farben button, .reiter button, .profil button, .ortbild, .emojiknopf, .el-reihe button';
+  const ZIELE = '.knopf, .tonknopf, .menuekarte, .duellbanner, .kleinknopf, button.dzeile, .rekordpille, .zurueck, .hudknopf, .weltknopf, .spielzeile, .chips button, .farben button, .reiter button, .profil button, .ortbild, .emojiknopf, .el-reihe button';
   document.addEventListener('pointerdown', e => {
     const b = e.target.closest(ZIELE);
     if (!b || b.disabled) return;
@@ -677,6 +693,22 @@ h1 span{color:var(--terrakotta)}
 .zahlpunkt{position:absolute;top:-8px;right:-6px;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:var(--terrakotta);color:#fff;font:400 15px/26px var(--titel);text-align:center;box-shadow:0 0 0 3px var(--pergament);letter-spacing:0}
 .zahlpunkt[hidden]{display:none}
 .mitzahl{position:relative}
+.menuekarten{display:flex;flex-direction:column;gap:16px;margin-top:4px}
+.menuekarte{position:relative;display:block;width:100%;text-align:left;border:0;border-radius:22px;padding:16px;font:inherit;text-transform:none;letter-spacing:normal;transition:transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .25s}
+.menuekarte .titel{display:flex;align-items:center;gap:10px;font:400 24px var(--titel);letter-spacing:.03em;text-transform:uppercase}
+.menuekarte .text{display:block;font-size:14px;font-weight:700;line-height:1.35;margin-top:6px;padding-right:8px}
+.menuekarte.petrol{background:var(--petrol);color:var(--pergament);box-shadow:0 6px 0 var(--petrol-tief)}.menuekarte.petrol .text{color:#cfe3e0}
+.menuekarte.rot{background:var(--terrakotta);color:#fff;box-shadow:0 6px 0 var(--terrakotta-schatten)}.menuekarte.rot .text{color:#ffe3d8;padding-right:70px}
+.menuekarte.senf{background:var(--senf);color:var(--ink);box-shadow:0 6px 0 var(--senf-schatten)}.menuekarte.senf .text{color:#5b4320}
+.menuekarte.gedrueckt{transform:translateY(5px)}
+.menuekarte.petrol.gedrueckt{box-shadow:0 1px 0 var(--petrol-tief)}.menuekarte.rot.gedrueckt{box-shadow:0 1px 0 var(--terrakotta-schatten)}.menuekarte.senf.gedrueckt{box-shadow:0 1px 0 var(--senf-schatten)}
+.kartepill{position:absolute;top:18px;right:16px;text-transform:uppercase;background:#fff;color:var(--terrakotta);border-radius:12px;padding:2px 10px;font:400 15px var(--titel);letter-spacing:.02em}
+.kartepill[hidden]{display:none}
+.wahl .haken{flex:none;width:32px;height:32px;border-radius:50%;border:2.5px solid var(--pergament-rand);display:grid;place-items:center;color:transparent;font-size:17px;font-weight:900}
+.wahl[aria-pressed=true]{box-shadow:0 3px 0 var(--petrol),inset 0 0 0 2px var(--petrol)}
+.wahl[aria-pressed=true] .haken{background:var(--petrol);border-color:var(--petrol);color:#fff}
+.wahl:disabled{opacity:.6}
+#einladen .knopf{margin-top:20px}
 .menuezeile{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:4px}
 .menuezeile .knopf{margin-top:0!important;display:flex;align-items:center;justify-content:center;gap:8px}
 .dzeile{display:flex;align-items:center;gap:12px;width:100%;border:0;text-align:left;color:var(--ink);font:inherit;text-transform:none;letter-spacing:normal;background:#fffaf0;border-radius:18px;padding:9px 10px 9px 9px;box-shadow:0 3px 0 var(--pergament-rand)}
@@ -1630,7 +1662,7 @@ async function ladeProfilRekord() {
   zeigeRekord();
 }
 window.GP = window.GP || {};
-GP.profilGeaendert = () => { ladeProfilRekord(); if (typeof pruefeDuelle === 'function') { duell.liste = []; duell.geladen = 0; pruefeDuelle(true); } };   // wird vom Anmelde-Skript bei An-/Abmelden aufgerufen
+GP.profilGeaendert = () => { ladeProfilRekord(); if (typeof pruefeDuelle === 'function') { einladungenAbbestellen(); duell.liste = []; duell.geladen = 0; pruefeDuelle(true); } };   // wird vom Anmelde-Skript bei An-/Abmelden aufgerufen
 zeigeRekord();
 $('#ortZahl').textContent = ORTE.length;
 
@@ -1966,7 +1998,7 @@ window.GP = window.GP || {};
 const multi = { aktiv: false, id: null, lobby: null, spieler: [], ich: null, kanal: null, versatz: 0, angezeigt: null, tipps: [], beendet: 0 };
 const istHost = () => !!(multi.lobby && multi.lobby.host_id === multi.ich);
 const sb = () => GP.sb && GP.sb();
-const EBENEN = ['start', 'einstellungen', 'ende', 'konto', 'lobbymenue', 'warteraum', 'abbruch', 'historie', 'spielDetail', 'profilseite', 'duelle', 'freunde', 'herausfordern', 'duellErgebnis'];
+const EBENEN = ['start', 'einstellungen', 'ende', 'konto', 'lobbymenue', 'warteraum', 'abbruch', 'historie', 'spielDetail', 'profilseite', 'duelle', 'freunde', 'herausfordern', 'duellErgebnis', 'livelobby', 'einladen'];
 function zeigeEbene(id) { EBENEN.forEach(e => $('#' + e).classList.toggle('an', e === id)); if (id === 'start') pruefeDuelle(); }
 const einstellungenObjekt = () => Object.fromEntries(FELDER.map(f => [f, zustand[f]]));
 const farbNadel = f => L.divIcon({ className: '', iconSize: [30, 42], iconAnchor: [15, 40], html:
@@ -1987,7 +2019,7 @@ const fehlerText = err => {
 $('#freundeKnopf').addEventListener('click', () => {
   if (!sb()) return;
   if (!GP.profil()) { multi.nachLogin = 'menue'; GP.oeffneKonto('anmelden', 'Für das Spiel mit Freunden brauchst du ein Profil – damit alle sehen, wer wer ist.'); return; }
-  $('#lobbyFehler').textContent = ''; zeigeEbene('lobbymenue');
+  oeffneMenue();
 });
 $('#lobbyZurueck').addEventListener('click', () => zeigeEbene('start'));
 $('#lobbyCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); });
@@ -2008,9 +2040,11 @@ $('#lobbyRein').addEventListener('click', () => {
 async function trittBei(code) {
   $('#lobbyFehler').textContent = '';
   const { data: id, error } = await sb().rpc('lobby_beitreten', { c: code });
-  if (error) { zeigeEbene('lobbymenue'); $('#lobbyFehler').textContent = fehlerText(error); return; }
+  if (error) { zeigeEbene('livelobby'); $('#lobbyFehler').textContent = fehlerText(error); return; }
   multi.ich = GP.profil() && GP.profil().id;
   multi.aktiv = true; multi.id = id; multi.angezeigt = null;
+  zeigeDuellHinweis();
+  sb().from('lobby_einladungen').delete().eq('lobby_id', id).eq('an', multi.ich).then(() => {}, () => {});   // Einladung erledigt
   history.replaceState(null, '', location.pathname + '?lobby=' + code.toUpperCase());
   // Uhrenvergleich mit dem Server: wie weit geht die Handy-Uhr vor oder nach?
   const t0 = Date.now(), { data: st } = await sb().rpc('serverzeit'), t1 = Date.now();
@@ -2067,7 +2101,7 @@ function zeigeWarteraum() {
   clearInterval(zustand.uhr); zustand.phase = 'start';
   $('#hud').classList.remove('an', 'knapp'); $('#blatt').classList.remove('an');
   spielLayer.clearLayers(); startAnsicht();
-  if (!$('#einstellungen').classList.contains('an')) zeigeEbene('warteraum');
+  if (!$('#einstellungen').classList.contains('an') && !$('#einladen').classList.contains('an')) zeigeEbene('warteraum');
   $('#wrCode').innerHTML = [...multi.lobby.code].map(c => `<span>${esc(c)}</span>`).join(''); $('#wrCode').setAttribute('aria-label', 'Lobby-Code ' + multi.lobby.code);
   $('#wrAnzahl').textContent = `(${multi.spieler.length}/8)`;
   $('#wrSpieler').innerHTML = multi.spieler.map(x => `<li>${AV.html(x)}<span>${esc(x.name)}${x.id === multi.ich ? ' <small>(du)</small>' : ''}</span>${x.id === multi.lobby.host_id ? '<small style="margin-left:auto">Host</small>' : ''}</li>`).join('');
@@ -2256,7 +2290,7 @@ async function verlasseLobby() {
   lobbyAufraeumen(); zeigeEbene('start');
   if (id) await sb().rpc('lobby_verlassen', { l: id });
 }
-function lobbyWeg(text) { lobbyAufraeumen(); zeigeEbene('lobbymenue'); $('#lobbyFehler').textContent = text; }
+function lobbyWeg(text) { lobbyAufraeumen(); zeigeEbene('livelobby'); $('#lobbyFehler').textContent = text; }
 
 // --- Einladungslink (?lobby=CODE) und Anmeldung ---
 const lobbyAusLink = (new URLSearchParams(location.search).get('lobby') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
@@ -2528,7 +2562,8 @@ function pruefeDuelle(sofort) {
   if (!angemeldet() || !sb()) { zeigeDuellHinweis(); return; }
   if (!sofort && Date.now() - duell.geladen < 20000) { zeigeDuellHinweis(); return; }
   if (duellPruefung) return duellPruefung;
-  duellPruefung = ladeDuelle().catch(e => console.warn('Duelle nicht geladen', e.message))
+  abonniereEinladungen();
+  duellPruefung = Promise.all([ladeDuelle(), ladeEinladungen()]).catch(e => console.warn('Duelle nicht geladen', e.message))
     .finally(() => { duellPruefung = null; zeigeDuellHinweis(); });
   return duellPruefung;
 }
@@ -2536,24 +2571,123 @@ function zeigeDuellHinweis() {
   const b = $('#duellBanner');
   const an = angemeldet() ? duell.liste : [];
   const neu = an.filter(d => d.neu), dran = an.filter(d => d.status === 'dran');
-  const zahl = neu.length + dran.length;
-  $('#freundeZahl').hidden = $('#duelleZahl').hidden = !zahl;
-  $('#freundeZahl').textContent = $('#duelleZahl').textContent = zahl;
-  const d = neu[0] || dran[0];
-  if (!d || duell.aktiv) { b.hidden = true; $('#start').classList.remove('mitDuell'); return; }
-  const weitere = zahl - 1;
-  b.dataset.id = d.id;
-  b.innerHTML = `${AV.html(d.anderer)}<span style="min-width:0"><b>${d.neu ? nameGross(d.anderer) + ' hat gespielt!' : nameGross(d.anderer) + ' fordert dich heraus!'}</b>
-    <small>${d.neu ? 'Ergebnis ansehen' : 'Du bist dran · noch ' + restText(d.laeuft_ab)}${weitere > 0 ? ' · +' + weitere + ' weitere' : ''}</small></span>
-    <span class="pfeil" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>`;
-  b.setAttribute('aria-label', d.neu ? `${d.anderer.name} hat gespielt – Ergebnis ansehen` : `${d.anderer.name} fordert dich heraus – jetzt spielen`);
+  const einl = angemeldet() ? duell.einladungen : [];
+  const zahl = neu.length + dran.length + einl.length;
+  // Rote Zahl am Start-Knopf und Hinweis auf der Duelle-Karte
+  $('#freundeZahl').hidden = !zahl; $('#freundeZahl').textContent = zahl;
+  $('#duelleZahl').hidden = !(neu.length + dran.length);
+  $('#duelleZahl').textContent = [dran.length ? dran.length + ' dran' : '', neu.length ? neu.length + ' neu' : ''].filter(Boolean).join(' · ');
+  // Banner: Live-Einladung (eilt) vor neuem Ergebnis vor „du bist dran“
+  const e = einl[0], d = neu[0] || dran[0];
+  if ((!e && !d) || duell.aktiv || multi.aktiv) { b.hidden = true; $('#start').classList.remove('mitDuell'); return; }
+  const weitere = zahl - 1, mehr = weitere > 0 ? ' · +' + weitere + ' weitere' : '';
+  if (e) {
+    b.dataset.typ = 'lobby'; b.dataset.id = e.lobby_id;
+    b.innerHTML = `${AV.html(e.v)}<span style="min-width:0"><b>${nameGross(e.v)} lädt dich ein!</b><small>Live-Lobby ${esc(e.code)} · jetzt beitreten${mehr}</small></span>`;
+    b.setAttribute('aria-label', `${e.v.name} lädt dich in die Live-Lobby ${e.code} ein – jetzt beitreten`);
+  } else {
+    b.dataset.typ = 'duell'; b.dataset.id = d.id;
+    b.innerHTML = `${AV.html(d.anderer)}<span style="min-width:0"><b>${d.neu ? nameGross(d.anderer) + ' hat gespielt!' : nameGross(d.anderer) + ' fordert dich heraus!'}</b>
+      <small>${d.neu ? 'Ergebnis ansehen' : 'Du bist dran · noch ' + restText(d.laeuft_ab)}${mehr}</small></span>`;
+    b.setAttribute('aria-label', d.neu ? `${d.anderer.name} hat gespielt – Ergebnis ansehen` : `${d.anderer.name} fordert dich heraus – jetzt spielen`);
+  }
+  b.insertAdjacentHTML('beforeend', '<span class="pfeil" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>');
   b.hidden = false; $('#start').classList.add('mitDuell');
 }
 $('#duellBanner').addEventListener('click', () => {
-  const d = duell.liste.find(x => x.id === $('#duellBanner').dataset.id);
+  const b = $('#duellBanner');
+  if (b.dataset.typ === 'lobby') {
+    const e = duell.einladungen.find(x => x.lobby_id === b.dataset.id);
+    if (e) { duell.einladungen = duell.einladungen.filter(x => x !== e); zeigeDuellHinweis(); trittBei(e.code); }
+    return;
+  }
+  const d = duell.liste.find(x => x.id === b.dataset.id);
   if (!d) return;
   d.neu ? zeigeVergleich(d) : oeffneHerausfordern(d.anderer, duellE(d), d);
 });
+
+// --- Einladungen in die Live-Lobby (Skript 07) ---
+// Gültig ist eine Einladung eine Stunde lang; endet die Lobby, löscht die Datenbank sie ohnehin.
+duell.einladungen = [];
+async function ladeEinladungen() {
+  const { data, error } = await sb().from('lobby_einladungen')
+    .select(`lobby_id, code, erstellt_am, v:profiles!lobby_einladungen_von_fkey(${PROFIL_FELDER})`)
+    .eq('an', ichId()).gte('erstellt_am', new Date(Date.now() - 3600e3).toISOString())
+    .order('erstellt_am', { ascending: false });
+  duell.einladungen = error ? [] : (data || []).filter(e => e.v);   // Skript 07 fehlt → einfach keine Einladungen
+  await AV.laden(duell.einladungen.map(e => e.v.bild));
+}
+// Echtzeit: Kommt eine Einladung, während das Spiel offen ist, erscheint das Banner sofort
+let einladungKanal = null;
+function abonniereEinladungen() {
+  if (einladungKanal || !angemeldet() || !sb()) return;
+  einladungKanal = sb().channel('einladungen-' + ichId())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'lobby_einladungen', filter: 'an=eq.' + ichId() }, () => pruefeDuelle(true))
+    .subscribe();
+}
+function einladungenAbbestellen() { if (einladungKanal && sb()) sb().removeChannel(einladungKanal); einladungKanal = null; duell.einladungen = []; }
+
+// --- Menü "Mit Freunden" ---
+function oeffneMenue() {
+  $('#lobbyFehler').textContent = '';
+  zeigeEbene('lobbymenue');
+  zeigeDuellHinweis();
+  ladeFreunde().then(() => {
+    const n = duell.freunde.length, a = duell.anfragen.length;
+    $('#menueFreundeText').textContent = (n ? n + (n === 1 ? ' Freund' : ' Freunde') : 'Noch keine Freunde – such oder lade jemanden ein')
+      + (a ? ` · ${a} ${a === 1 ? 'neue Anfrage' : 'neue Anfragen'}` : '');
+  }).catch(() => {});
+}
+$('#menueLive').addEventListener('click', () => { $('#lobbyFehler').textContent = ''; zeigeEbene('livelobby'); });
+$('#liveZurueck').addEventListener('click', oeffneMenue);
+
+// --- Freunde in die Live-Lobby einladen (aus dem Warteraum) ---
+let einladenAuswahl = new Set(), schonEingeladen = new Set();
+async function oeffneEinladen() {
+  einladenAuswahl = new Set();
+  $('#elCode').textContent = multi.lobby ? multi.lobby.code : '';
+  $('#einladenFehler').textContent = '';
+  $('#einladenListe').innerHTML = '<p class="leer">Lade deine Freunde …</p>';
+  zeigeEbene('einladen'); $('#einladen').scrollTop = 0;
+  try {
+    const [, ein] = await Promise.all([ladeFreunde(), sb().from('lobby_einladungen').select('an').eq('lobby_id', multi.id)]);
+    schonEingeladen = new Set(((ein && ein.data) || []).map(x => x.an));
+  } catch (e) { $('#einladenListe').innerHTML = `<p class="leer">Die Freunde konnten nicht geladen werden.<br>${esc(e.message)}</p>`; return; }
+  zeigeEinladenListe();
+}
+function zeigeEinladenListe() {
+  if (!duell.freunde.length) {
+    $('#einladenListe').innerHTML = '<p class="leer">Noch keine Freunde.<br>Füge sie unter „Mit Freunden → Freunde“ hinzu – oder teil einfach den Einladungslink.</p>';
+  } else {
+    $('#einladenListe').innerHTML = '<ul class="hliste">' + duell.freunde.map(p => {
+      const dabei = multi.spieler.some(x => x.id === p.id), ein = schonEingeladen.has(p.id);
+      return `<li><button class="dzeile wahl" type="button" data-id="${p.id}" aria-pressed="${einladenAuswahl.has(p.id)}"${dabei ? ' disabled' : ''}>${AV.html(p)}
+        <span class="info"><b>${esc(p.name)}</b><small>${dabei ? 'ist schon in der Lobby' : ein ? 'schon eingeladen – nochmal?' : 'antippen zum Auswählen'}</small></span><span class="haken" aria-hidden="true">✓</span></button></li>`;
+    }).join('') + '</ul>';
+  }
+  const n = einladenAuswahl.size;
+  $('#einladenLos').disabled = !n;
+  $('#einladenLos').textContent = n ? `${n} ${n === 1 ? 'Freund' : 'Freunde'} einladen` : 'Einladen';
+}
+$('#einladenListe').addEventListener('click', e => {
+  const b = e.target.closest('.wahl'); if (!b || b.disabled) return;
+  const id = b.dataset.id;
+  einladenAuswahl.has(id) ? einladenAuswahl.delete(id) : einladenAuswahl.add(id);
+  zeigeEinladenListe();
+});
+$('#einladenLos').addEventListener('click', async () => {
+  const ids = [...einladenAuswahl]; if (!ids.length || !multi.id) return;
+  $('#einladenLos').disabled = true;
+  const { error } = await sb().rpc('lobby_einladen', { l: multi.id, freunde: ids });
+  if (error) { $('#einladenFehler').textContent = /lobby_einladen/.test(error.message) ? 'Einladen geht erst, wenn das Datenbank-Skript 07 ausgeführt ist.' : 'Das hat nicht geklappt: ' + error.message; $('#einladenLos').disabled = false; return; }
+  const namen = duell.freunde.filter(p => ids.includes(p.id)).map(p => p.name);
+  zeigeEbene('warteraum');
+  $('#wrHinweis').textContent = `${namen.join(', ')} ${namen.length === 1 ? 'ist' : 'sind'} eingeladen ✓`;
+  setTimeout(() => { $('#wrHinweis').textContent = ''; }, 6000);
+});
+$('#einladenZurueck').addEventListener('click', () => zeigeEbene('warteraum'));
+$('#wrEinladen').addEventListener('click', oeffneEinladen);
+
 document.addEventListener('visibilitychange', () => { if (!document.hidden && $('#start').classList.contains('an')) pruefeDuelle(); });
 setInterval(() => { if (!document.hidden && $('#start').classList.contains('an')) pruefeDuelle(true); }, 90000);
 
@@ -2599,7 +2733,7 @@ $('#duelleInhalt').addEventListener('click', e => {
   else if (t.dataset.stupsen) anstupsen(d.anderer, d.id);
   else zeigeVergleich(d);
 });
-$('#duelleZurueck').addEventListener('click', () => zeigeEbene('lobbymenue'));
+$('#duelleZurueck').addEventListener('click', oeffneMenue);
 $('#neuesDuell').addEventListener('click', () => oeffneFreunde('Wen willst du herausfordern? Tipp auf die Schwerter.'));
 $('#duelleFreunde').addEventListener('click', () => oeffneFreunde());
 
@@ -2702,7 +2836,7 @@ $('#freundLink').addEventListener('click', async () => {
     freundHinweis('Link kopiert ✓ – schick ihn per WhatsApp.');
   } catch (e) { if (!(e && e.name === 'AbortError')) window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener'); }
 });
-$('#freundeZurueck').addEventListener('click', () => freundeVon === 'duelle' ? oeffneDuelle() : zeigeEbene('lobbymenue'));
+$('#freundeZurueck').addEventListener('click', () => freundeVon === 'duelle' ? oeffneDuelle() : oeffneMenue());
 async function freundPerLink(id) {
   const { error } = await sb().rpc('freund_per_link', { wer: id });
   await oeffneFreunde();
@@ -2879,7 +3013,7 @@ function duellLinksAbarbeiten() {
 
 GP.nachAnmeldung = () => {
   const ziel = multi.nachLogin; multi.nachLogin = null;
-  if (ziel === 'menue') { $('#lobbyFehler').textContent = ''; zeigeEbene('lobbymenue'); }
+  if (ziel === 'menue') oeffneMenue();
   else if (ziel === 'historie') oeffneHistorie();
   else if (ziel === 'duelle') oeffneDuelle();
   else if (ziel === 'freunde') oeffneFreunde();
