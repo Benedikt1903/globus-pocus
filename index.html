@@ -1632,12 +1632,14 @@ function landAbstand(tipp, ort) {
     const m = L.latLng(kreis ? kreis[0] : ort.lat, kreis ? kreis[1] : ort.lng), r = kreis ? kreis[2] : 50, d = entfernungKm(tipp, m);
     return d <= r ? { km: 0, punkt: tipp } : { km: d - r, punkt: zwischen(m, tipp, r / d) };
   }
-  // Im Land? Auch eine Weltbreite weiter prüfen (Russland und Fidschi reichen über die Datumsgrenze)
-  for (const off of [0, 360, -360]) for (const p of polys)
+  // Im Land? Die Umrisse von Russland und Fidschi reichen über die Datumsgrenze hinaus (bis ca. 190°).
+  // Ein Tipp ganz im Westen (z. B. −172°) wird deshalb zusätzlich um eine Weltbreite verschoben geprüft.
+  const versatz = tipp.lng < -150 ? [0, 360] : [0];
+  for (const off of versatz) for (const p of polys)
     if (imRing(tipp.lat, tipp.lng + off, p[0]) && !p.slice(1).some(loch => imRing(tipp.lat, tipp.lng + off, loch))) return { km: 0, punkt: tipp };
   // Sonst: nächster Punkt auf der Grenze
   let d = Infinity, naechster = null;
-  for (const off of [0, 360, -360]) {
+  for (const off of versatz) {
     const tp = L.latLng(tipp.lat, tipp.lng + off);
     for (const p of polys) for (const r of p) for (let i = 0; i < r.length; i++) {
       const pkt = naechsterPunkt(tp, r[i], r[(i + 1) % r.length]), dd = entfernungKm(tp, pkt);
