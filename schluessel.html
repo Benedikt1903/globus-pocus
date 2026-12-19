@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Globus Pocus – Push-Schlüssel erzeugen</title>
+<style>
+  :root{--petrol:#0f5a66;--pergament:#fbf3e2;--senf:#e9a93b;--terrakotta:#c4482a;--ink:#2b2117;--muted:#6b5a44}
+  body{margin:0;background:var(--pergament);color:var(--ink);font:500 16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:640px;margin:0 auto;padding:24px 18px 60px}
+  h1{color:var(--petrol);font-size:26px;margin:0 0 6px}
+  .box{background:#fffaf0;border-radius:16px;padding:16px;margin-top:18px;box-shadow:0 3px 0 #d8c7a3}
+  .box.geheim{border:3px solid var(--terrakotta)}
+  h2{font-size:17px;margin:0 0 6px}
+  .geheim h2{color:var(--terrakotta)}
+  code{display:block;word-break:break-all;background:#f1e3c3;border-radius:10px;padding:10px;font:600 14px/1.4 ui-monospace,Consolas,monospace;margin:8px 0}
+  button{border:0;border-radius:12px;padding:10px 16px;font:800 15px system-ui,sans-serif;background:var(--petrol);color:#fff;cursor:pointer}
+  .geheim button{background:var(--terrakotta)}
+  .klein{font-size:14px;color:var(--muted)}
+  .ok{color:#1f8a4c;font-weight:800;margin-left:8px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Push-Schlüssel erzeugen</h1>
+  <p class="klein">Diese Seite erzeugt ein Schlüsselpaar für die Push-Nachrichten – nur hier in deinem Browser. Nichts wird verschickt oder gespeichert. Beim Neuladen entsteht ein neues Paar; nimm also beide Schlüssel aus <b>demselben</b> Durchgang.</p>
+
+  <div class="box">
+    <h2>1 · Öffentlicher Schlüssel</h2>
+    <p class="klein">Darf jeder sehen. Trag ihn in Supabase als Secret <b>VAPID_PUBLIC_KEY</b> ein <b>und schick ihn Claude</b> – er kommt ins Spiel.</p>
+    <code id="oeffentlich">wird erzeugt …</code>
+    <button type="button" data-kopiere="oeffentlich">Kopieren</button><span class="ok" id="ok-oeffentlich"></span>
+  </div>
+
+  <div class="box geheim">
+    <h2>2 · Geheimer Schlüssel – niemandem zeigen!</h2>
+    <p class="klein">Nur in Supabase als Secret <b>VAPID_PRIVATE_KEY</b> eintragen. <b>Nicht in den Chat</b>, nicht per WhatsApp, kein Screenshot.</p>
+    <code id="geheim">wird erzeugt …</code>
+    <button type="button" data-kopiere="geheim">Kopieren</button><span class="ok" id="ok-geheim"></span>
+  </div>
+
+  <p class="klein" id="fehler"></p>
+</main>
+<script>
+// Schlüsselpaar nach dem Web-Push-Standard (VAPID): elliptische Kurve P-256.
+// Öffentlich = 65 Byte (0x04 + x + y), geheim = 32 Byte (d) – beides als Base64url-Text.
+const b64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+(async () => {
+  try {
+    const paar = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const roh = new Uint8Array(await crypto.subtle.exportKey('raw', paar.publicKey));
+    const jwk = await crypto.subtle.exportKey('jwk', paar.privateKey);
+    document.getElementById('oeffentlich').textContent = b64url(roh);
+    document.getElementById('geheim').textContent = jwk.d;
+  } catch (e) {
+    document.getElementById('fehler').textContent = 'Das hat nicht geklappt (' + e.message + '). Bitte in einem aktuellen Chrome, Edge oder Safari öffnen.';
+  }
+})();
+document.addEventListener('click', async e => {
+  const id = e.target.dataset && e.target.dataset.kopiere; if (!id) return;
+  try { await navigator.clipboard.writeText(document.getElementById(id).textContent); document.getElementById('ok-' + id).textContent = '✓ kopiert'; }
+  catch (err) { document.getElementById('ok-' + id).textContent = 'Bitte von Hand markieren und kopieren'; }
+});
+</script>
+</body>
+</html>
