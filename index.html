@@ -224,6 +224,21 @@ h1 span{color:var(--terrakotta)}
 .chips button:disabled{opacity:.45;cursor:default}
 .unter{color:var(--muted);margin:6px 0 18px;font-weight:700}
 .gruppe{margin:0 0 16px}
+.pushkarte{background:#fffaf0;border-radius:18px;padding:14px;box-shadow:0 3px 0 var(--pergament-rand)}
+.pushzeile{display:flex;align-items:center;gap:12px}
+.pushglocke{flex:none;width:44px;height:44px;border-radius:50%;background:var(--senf);color:var(--ink);display:grid;place-items:center;box-shadow:0 3px 0 var(--senf-schatten)}
+.pushtitel{font:400 17px/1.1 var(--titel);overflow-wrap:anywhere;color:var(--petrol);text-transform:uppercase;letter-spacing:.02em}
+.pushunter{font-size:12px;font-weight:700;color:var(--muted)}
+.schalter{flex:none;width:58px;height:34px;border:0;border-radius:17px;background:var(--pergament-rand);position:relative;box-shadow:inset 0 2px 0 rgb(0 0 0/.15);padding:0;cursor:pointer;transition:background .15s}
+.schalter::after{content:"";position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 0 rgb(0 0 0/.2);transition:left .15s}
+.schalter[aria-checked="true"]{background:var(--petrol)}
+.schalter[aria-checked="true"]::after{left:27px}
+.schalter:disabled{opacity:.45;cursor:default}
+.pusharten{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
+.pusharten li::before{content:"✓ ";color:#1f8a4c;font-weight:900}
+.pusharten b{color:var(--ink)}
+.pushios{margin-top:10px;background:rgb(233 169 59/.2);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.4}
+.pushios ol{margin:6px 0 0;padding-left:20px}
 .gruppe>div:first-child{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--pergament-rand);background:#fffaf0;font-weight:800}
@@ -371,6 +386,24 @@ h1 span{color:var(--terrakotta)}
     <div class="gruppe" id="bildGruppe" hidden><div>Bilder zum Ort</div><div class="chips" data-feld="bild">
       <button data-wert="an" aria-pressed="true">Mit Bild</button><button data-wert="aus" aria-pressed="false">Ohne Bild</button></div>
       <p class="klein">Fotos von Wikimedia Commons, Fotograf und Lizenz stehen klein unter dem Bild.</p></div>
+    <div class="gruppe" id="pushGruppe" hidden><div>Für dieses Handy</div>
+      <div class="pushkarte">
+        <div class="pushzeile">
+          <span class="pushglocke" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span>
+          <div style="flex:1;min-width:0"><div class="pushtitel">Benachrichtigungen</div><div class="pushunter" id="pushUnter">auch wenn das Spiel zu ist</div></div>
+          <button class="schalter" id="pushSchalter" type="button" role="switch" aria-checked="false" aria-label="Benachrichtigungen"></button>
+        </div>
+        <ul class="pusharten">
+          <li><b>Herausforderungen</b> „Lisa fordert dich heraus!“</li>
+          <li><b>Ergebnisse</b> „Lisa hat gespielt“</li>
+          <li><b>Live-Lobby</b> „Lisa lädt dich ein“</li>
+        </ul>
+        <div class="pushios" id="pushIos" hidden>
+          <b>Am iPhone geht das nur vom Home-Bildschirm:</b>
+          <ol><li>In Safari unten auf <b>Teilen</b> tippen</li><li>„<b>Zum Home-Bildschirm</b>“ → Hinzufügen</li><li>Globus Pocus über das neue Symbol öffnen und dort mit Name + PIN anmelden</li><li>Hier wieder „Benachrichtigungen“ einschalten</li></ol>
+        </div>
+        <p class="klein" id="pushText" role="status" style="margin:8px 0 0"></p>
+      </div></div>
     <button class="knopf" id="fertig">Fertig</button>
   </div>
 </section>
@@ -2992,6 +3025,7 @@ $('#einladenLos').addEventListener('click', async () => {
   $('#einladenLos').disabled = true;
   const { error } = await sb().rpc('lobby_einladen', { l: multi.id, freunde: ids });
   if (error) { $('#einladenFehler').textContent = /lobby_einladen/.test(error.message) ? 'Einladen geht erst, wenn das Datenbank-Skript 07 ausgeführt ist.' : 'Das hat nicht geklappt: ' + error.message; $('#einladenLos').disabled = false; return; }
+  GP.push && GP.push('einladung', multi.id);
   const namen = duell.freunde.filter(p => ids.includes(p.id)).map(p => p.name);
   zeigeEbene('warteraum');
   $('#wrHinweis').textContent = `${namen.join(', ')} ${namen.length === 1 ? 'ist' : 'sind'} eingeladen ✓`;
@@ -3250,6 +3284,7 @@ async function duellSpeichern(x) {
       <button class="knopf" id="deNochmal" type="button">Nochmal versuchen</button><button class="knopf zweit" id="deStart" type="button">Zurück zum Startbildschirm</button>`;
     return;
   }
+  if (GP.push) GP.push(x.modus === 'neu' ? 'duell' : 'gespielt', x.modus === 'neu' ? r.data : x.id);
   if (x.modus === 'neu') {
     x.id = r.data;
     $('#deInhalt').innerHTML = `<div class="gespielt"><h2>Gespielt!</h2><div class="unter" style="margin:14px 0 0">Deine Punkte</div><div class="summe">${zahl(x.punkte)}</div></div>
@@ -3354,6 +3389,61 @@ let sb = null;          // Verbindung zu Supabase
 let profil = null;      // { name, farbe } des angemeldeten Spielers, sonst null (= Gast)
 let modus = 'anmelden'; // oder 'anlegen'
 let istAdmin = false;    // darf die Statistik sehen (Tabelle admins, Skript 08)
+
+// ----- Push-Nachrichten (Skript 09 + Versand-Funktion „push“) -----
+// Öffentlicher VAPID-Schlüssel (darf im Code stehen); der geheime liegt nur in Supabase.
+const PUSH_KEY = 'BHHsJYZPlvUSkRdKJ5SzamHO2huTYk3jLDIbK6I1JFnqJg8wl6FxfU7Lv5FtgmoyU7jU9RkxxvzDRf3_qJ22uOg';
+const pushMoeglich = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const istIPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const vomHomeBildschirm = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let swReg = null;   // angemeldeter Service Worker (sw.js)
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { swReg = r; zeigePush(); }).catch(() => {});
+const b64uBytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+const geraetName = () => istIPhone ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Computer';
+async function pushAbo() { try { return swReg ? await swReg.pushManager.getSubscription() : null; } catch (e) { return null; } }
+async function pushSpeichern(abo) {
+  const j = abo.toJSON();
+  return sb.rpc('push_abo_speichern', { adresse: j.endpoint, schluessel: j.keys.p256dh, geheimnis: j.keys.auth, geraet_name: geraetName() });
+}
+function pushMeldung(t) { $('#pushText').textContent = t || ''; }
+// Karte in den Einstellungen auf den aktuellen Stand bringen
+async function zeigePush() {
+  const gruppe = $('#pushGruppe'); if (!gruppe) return;
+  gruppe.hidden = !sb;                     // ohne Server keine Push-Nachrichten
+  const schalter = $('#pushSchalter');
+  $('#pushIos').hidden = true;
+  const aus = (unter, ios) => { schalter.disabled = true; schalter.setAttribute('aria-checked', 'false'); $('#pushUnter').textContent = unter; $('#pushIos').hidden = !ios; };
+  if (istIPhone && !vomHomeBildschirm) return aus('erst vom Home-Bildschirm aus', true);
+  if (!pushMoeglich) return aus('dieser Browser kann das leider nicht');
+  if (!profil) return aus('erst anmelden, dann einschalten');
+  if (Notification.permission === 'denied') return aus('blockiert – in den Handy-Einstellungen erlauben');
+  const abo = await pushAbo();
+  schalter.disabled = false;
+  schalter.setAttribute('aria-checked', String(!!abo && Notification.permission === 'granted'));
+  $('#pushUnter').textContent = 'auch wenn das Spiel zu ist';
+}
+// Wichtig fürs iPhone: subscribe() direkt im Fingertipp aufrufen (keine Wartezeit davor)
+async function pushEinschalten() {
+  pushMeldung('');
+  if (!swReg) { pushMeldung('Einen Moment – bitte gleich nochmal tippen.'); return; }
+  let abo;
+  try { abo = await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(PUSH_KEY) }); }
+  catch (e) { pushMeldung(Notification.permission === 'denied' ? 'Du hast „Nicht erlauben“ gewählt. Das lässt sich in den Einstellungen des Handys ändern.' : 'Einschalten hat nicht geklappt: ' + e.message); zeigePush(); return; }
+  const { error } = await pushSpeichern(abo);
+  if (error) { pushMeldung(/push_abo_speichern/.test(error.message) ? 'Fast: Das Datenbank-Skript 09 fehlt noch.' : 'Speichern hat nicht geklappt: ' + error.message); try { await abo.unsubscribe(); } catch (e) {} zeigePush(); return; }
+  pushMeldung('Eingeschaltet ✓ Du bekommst ab jetzt Bescheid.');
+  zeigePush();
+}
+async function pushAusschalten() {
+  const abo = await pushAbo();
+  if (abo) { try { await sb.rpc('push_abo_loeschen', { adresse: abo.endpoint }); } catch (e) {} try { await abo.unsubscribe(); } catch (e) {} }
+  pushMeldung('Ausgeschaltet.'); zeigePush();
+}
+// Beim Abmelden: dieses Handy bekommt keine Nachrichten mehr für das Profil
+async function pushBeimAbmelden() { const abo = await pushAbo(); if (abo) { try { await sb.rpc('push_abo_loeschen', { adresse: abo.endpoint }); } catch (e) {} } }
+// Nach Herausfordern / Duell gespielt / Einladen: Versand-Funktion anstoßen (Fehler egal – dann eben ohne Push)
+window.GP = window.GP || {};
+GP.push = (art, ziel) => { try { if (sb && profil && ziel) sb.functions.invoke('push', { body: { art, ziel } }).catch(() => {}); } catch (e) {} };
 let farbe = FARBEN[0];
 // Brücke zum Spiel-Skript (Lobby): Verbindung, eigenes Profil, Anmelde-Bildschirm
 window.GP = window.GP || {};
@@ -3407,6 +3497,8 @@ async function ladeProfil(session) {
   const fuer = profil.id;
   sb.rpc('ich_bin_da').then(() => {}, () => {});
   sb.rpc('ist_admin').then(({ data }) => { if (profil && profil.id === fuer) istAdmin = data === true; }, () => {});
+  if (pushMoeglich && Notification.permission === 'granted') pushAbo().then(abo => { if (abo && profil) pushSpeichern(abo).then(() => {}, () => {}); });
+  zeigePush();
 }
 
 // ----- Anmelde-Bildschirm -----
@@ -3515,7 +3607,7 @@ $('#kontoZurueck').addEventListener('click', () => { schliesseKonto(); if (windo
 $('#profil').addEventListener('click', async e => {
   const a = e.target.closest('button') && e.target.closest('button').dataset.aktion;
   if (a === 'anmelden') oeffneKonto('anmelden');
-  if (a === 'abmelden') { await sb.auth.signOut(); profil = null; zeigeProfil(); }
+  if (a === 'abmelden') { await pushBeimAbmelden(); await sb.auth.signOut(); profil = null; zeigeProfil(); zeigePush(); }
   if (a === 'profil') oeffneProfilseite();
 });
 
@@ -3594,6 +3686,9 @@ async function oeffneStatistik() {
     <p class="klein">„7 T.“ = Spiele der letzten 7 Tage. „Da“ zählt jedes Öffnen des Spiels (erst seit dem Datenbank-Skript 08). Gäste und abgebrochene Spiele werden nicht erfasst.</p>`;
 }
 $('#profilStatistik').addEventListener('click', oeffneStatistik);
+$('#pushSchalter').addEventListener('click', () => { $('#pushSchalter').getAttribute('aria-checked') === 'true' ? pushAusschalten() : pushEinschalten(); });
+new MutationObserver(() => { if ($('#einstellungen').classList.contains('an')) { pushMeldung(''); zeigePush(); } })
+  .observe($('#einstellungen'), { attributes: true, attributeFilter: ['class'] });
 $('#statZurueck').addEventListener('click', () => { $('#statistik').classList.remove('an'); $('#profilseite').classList.add('an'); });
 $('#profilFarben').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || !profil) return;
@@ -3667,7 +3762,7 @@ $('#pbEntfernen').addEventListener('click', async () => {
 });
 
 $('#profilAbmelden').addEventListener('click', async () => {
-  await sb.auth.signOut(); profil = null; zeigeProfil(); schliesseProfilseite();
+  await pushBeimAbmelden(); await sb.auth.signOut(); profil = null; zeigeProfil(); schliesseProfilseite(); zeigePush();
 });
 $('#profilLoeschen').addEventListener('click', () => { $('#loeschBox').hidden = false; $('#profilLoeschen').hidden = true; $('#loeschenNein').focus(); });
 $('#loeschenNein').addEventListener('click', () => { $('#loeschBox').hidden = true; $('#profilLoeschen').hidden = false; });
