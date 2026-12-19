@@ -1,17 +1,36 @@
 {
+  "id": "./",
   "name": "Globus Pocus",
   "short_name": "Globus Pocus",
-  "description": "Wo ist das? Setz deinen Pin – je näher, desto mehr Punkte.",
+  "description": "Wo liegt das? Setz deinen Pin auf der Weltkarte – je näher, desto mehr Punkte. Allein, im Duell oder live mit Freunden.",
   "lang": "de",
+  "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#fbf3e2",
   "theme_color": "#0f5a66",
+  "categories": [
+    "games",
+    "education"
+  ],
   "icons": [
-    { "src": "icons/icon-192.png?v=2", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png?v=2", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-maskable-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png?v=2",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png?v=2",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png?v=2",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
