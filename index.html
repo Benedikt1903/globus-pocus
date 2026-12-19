@@ -3435,10 +3435,11 @@ async function pushEinschalten() {
   try {
     if (!swReg && !istIPhone) swReg = await mitZeit(navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready), 10000, 'Der Hintergrund-Dienst startet nicht');
     if (!swReg) { pushMeldung('Einen Moment – bitte gleich nochmal tippen.'); return; }
+    pushMeldung('Wird eingeschaltet … (1/3: Erlaubnis)');
     // Android & Co.: erst ausdrücklich um Erlaubnis fragen (zuverlässiger).
     // iPhone: direkt subscribe() im Fingertipp – dort fragt das Handy dabei selbst.
     if (!istIPhone && Notification.permission === 'default') {
-      const antwort = await mitZeit(Notification.requestPermission(), 60000, 'Keine Antwort auf die Erlaubnis-Frage');
+      const antwort = await mitZeit(Notification.requestPermission(), 25000, 'Die Erlaubnis-Frage ist nicht erschienen');
       if (antwort !== 'granted') {
         pushMeldung(antwort === 'denied'
           ? 'Du hast „Nicht zulassen“ gewählt. Ändern: lange auf das Globus-Pocus-Symbol drücken → App-Info → Benachrichtigungen → erlauben.'
@@ -3450,12 +3451,17 @@ async function pushEinschalten() {
       pushMeldung('Benachrichtigungen sind für Globus Pocus blockiert. Ändern: lange auf das Symbol drücken → App-Info → Benachrichtigungen (bzw. im Browser: Schloss neben der Adresse → Berechtigungen).');
       return;
     }
+    pushMeldung('Wird eingeschaltet … (2/3: Anmeldung beim Push-Dienst)');
     const abo = await mitZeit(swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(PUSH_KEY) }), 20000, 'Der Push-Dienst des Handys antwortet nicht');
+    pushMeldung('Wird eingeschaltet … (3/3: Speichern)');
     const { error } = await pushSpeichern(abo);
     if (error) { pushMeldung(/push_abo_speichern/.test(error.message) ? 'Fast: Das Datenbank-Skript 09 fehlt noch.' : 'Speichern hat nicht geklappt: ' + error.message); try { await abo.unsubscribe(); } catch (e) {} return; }
     pushMeldung('Eingeschaltet ✓ Du bekommst ab jetzt Bescheid.');
   } catch (e) {
-    pushMeldung('Einschalten hat nicht geklappt: ' + (e && (e.message || e.name) || e) + ' (Erlaubnis: ' + Notification.permission + ')');
+    const grund = (e && (e.message || e.name)) || String(e);
+    pushMeldung(/Erlaubnis-Frage/.test(grund)
+      ? 'Die Erlaubnis-Frage ist nicht erschienen. So geht es von Hand: in Chrome oben auf das Symbol links neben der Adresse tippen → Berechtigungen → Benachrichtigungen → Zulassen. Dann hier nochmal auf den Schalter tippen.'
+      : 'Einschalten hat nicht geklappt: ' + grund + ' (Erlaubnis: ' + Notification.permission + ')');
   } finally {
     delete schalter.dataset.laeuft;
     zeigePush();
