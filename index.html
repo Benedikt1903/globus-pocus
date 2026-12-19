@@ -3392,6 +3392,8 @@ let istAdmin = false;    // darf die Statistik sehen (Tabelle admins, Skript 08)
 
 // ----- Push-Nachrichten (Skript 09 + Versand-Funktion „push“) -----
 // Öffentlicher VAPID-Schlüssel (darf im Code stehen); der geheime liegt nur in Supabase.
+// Adresse der Versand-Funktion in Supabase (heißt im Dashboard „push“, ihre Adresse endet aber auf /bright-action)
+const PUSH_FUNKTION = 'bright-action';
 const PUSH_KEY = 'BHHsJYZPlvUSkRdKJ5SzamHO2huTYk3jLDIbK6I1JFnqJg8wl6FxfU7Lv5FtgmoyU7jU9RkxxvzDRf3_qJ22uOg';
 const pushMoeglich = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const istIPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -3443,7 +3445,7 @@ async function pushAusschalten() {
 async function pushBeimAbmelden() { const abo = await pushAbo(); if (abo) { try { await sb.rpc('push_abo_loeschen', { adresse: abo.endpoint }); } catch (e) {} } }
 // Nach Herausfordern / Duell gespielt / Einladen: Versand-Funktion anstoßen (Fehler egal – dann eben ohne Push)
 window.GP = window.GP || {};
-GP.push = (art, ziel) => { try { if (sb && profil && ziel) sb.functions.invoke('push', { body: { art, ziel } }).catch(() => {}); } catch (e) {} };
+GP.push = (art, ziel) => { try { if (sb && profil && ziel) sb.functions.invoke(PUSH_FUNKTION, { body: { art, ziel } }).catch(() => {}); } catch (e) {} };
 let farbe = FARBEN[0];
 // Brücke zum Spiel-Skript (Lobby): Verbindung, eigenes Profil, Anmelde-Bildschirm
 window.GP = window.GP || {};
