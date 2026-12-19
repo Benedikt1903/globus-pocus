@@ -3423,7 +3423,9 @@ async function zeigePush() {
   if (Notification.permission === 'denied') return aus('blockiert – in den Handy-Einstellungen erlauben');
   const abo = await pushAbo();
   schalter.disabled = false;
-  schalter.setAttribute('aria-checked', String(!!abo && Notification.permission === 'granted'));
+  let merk = null; try { merk = localStorage.getItem('globuspocus-push'); } catch (e) {}
+  // Maßgeblich ist das Abo; in der Android-App meldet Chrome die Erlaubnis manchmal anders, daher zusätzlich der gemerkte Zustand
+  schalter.setAttribute('aria-checked', String(!!abo || merk === 'an'));
   $('#pushUnter').textContent = 'auch wenn das Spiel zu ist';
 }
 // Wichtig fürs iPhone: subscribe() direkt im Fingertipp aufrufen (keine Wartezeit davor)
@@ -3458,6 +3460,7 @@ async function pushEinschalten() {
     pushMeldung('Wird eingeschaltet … (3/3: Speichern)');
     const { error } = await pushSpeichern(abo);
     if (error) { pushMeldung(/push_abo_speichern/.test(error.message) ? 'Fast: Das Datenbank-Skript 09 fehlt noch.' : 'Speichern hat nicht geklappt: ' + error.message); try { await abo.unsubscribe(); } catch (e) {} return; }
+    try { localStorage.setItem('globuspocus-push', 'an'); } catch (e) {}
     pushMeldung('Eingeschaltet ✓ Du bekommst ab jetzt Bescheid.');
   } catch (e) {
     const grund = (e && (e.message || e.name)) || String(e);
@@ -3472,10 +3475,11 @@ async function pushEinschalten() {
 async function pushAusschalten() {
   const abo = await pushAbo();
   if (abo) { try { await sb.rpc('push_abo_loeschen', { adresse: abo.endpoint }); } catch (e) {} try { await abo.unsubscribe(); } catch (e) {} }
+  try { localStorage.removeItem('globuspocus-push'); } catch (e) {}
   pushMeldung('Ausgeschaltet.'); zeigePush();
 }
 // Beim Abmelden: dieses Handy bekommt keine Nachrichten mehr für das Profil
-async function pushBeimAbmelden() { const abo = await pushAbo(); if (abo) { try { await sb.rpc('push_abo_loeschen', { adresse: abo.endpoint }); } catch (e) {} } }
+async function pushBeimAbmelden() { try { localStorage.removeItem('globuspocus-push'); } catch (e) {} const abo = await pushAbo(); if (abo) { try { await sb.rpc('push_abo_loeschen', { adresse: abo.endpoint }); } catch (e) {} } }
 // Nach Herausfordern / Duell gespielt / Einladen: Versand-Funktion anstoßen (Fehler egal – dann eben ohne Push)
 window.GP = window.GP || {};
 GP.push = (art, ziel) => { try { if (sb && profil && ziel) sb.functions.invoke(PUSH_FUNKTION, { body: { art, ziel } }).catch(() => {}); } catch (e) {} };
