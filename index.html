@@ -804,6 +804,7 @@ button.dzeile.gedrueckt{transform:translateY(3px);box-shadow:0 0 0 var(--pergame
       <p class="klein" id="pbText" role="status"></p>
     </div>
     <div class="gruppe"><div>Pin-Farbe</div><div class="farben" id="profilFarben"></div><p class="klein" id="profilFarbeText">Gilt ab der nächsten Lobby.</p></div>
+    <button class="knopf petrol" id="profilStatistik" type="button" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="vertical-align:-3px;margin-right:8px"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Statistik</button>
     <button class="knopf zweit" id="profilAbmelden" type="button">Abmelden</button>
     <button class="knopf rot" id="profilLoeschen" type="button">Konto löschen</button>
     <div class="loeschbox" id="loeschBox" hidden>
@@ -815,6 +816,46 @@ button.dzeile.gedrueckt{transform:translateY(3px);box-shadow:0 0 0 var(--pergame
     </div>
   </div>
 </section>
+<section class="ebene voll" id="statistik" aria-label="Statistik">
+  <div class="karte oben">
+    <div class="hkopf"><button class="zurueck" id="statZurueck" type="button" aria-label="Zurück zu Mein Profil"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div><h2>Statistik</h2><p class="unter">Nur für dich sichtbar</p></div></div>
+    <div id="statInhalt"></div>
+  </div>
+</section>
+<style>
+/* Statistik (nur Admin) – Variante B: Kennzahlen, Diagramm 14 Tage, Kategorien, Tabelle */
+.kacheln.vier{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kacheln.vier .kachel b{font-size:22px}
+.kacheln.vier .kachel small{font-size:9.5px;letter-spacing:.04em;line-height:1.2}
+.kachel.c{background:var(--terrakotta);color:#fff;box-shadow:0 4px 0 var(--terrakotta-schatten)}
+.stdiag{margin-top:14px;background:#fffaf0;border-radius:18px;padding:12px;box-shadow:0 3px 0 var(--pergament-rand)}
+.stleg{display:flex;gap:14px;font-size:11px;font-weight:800;color:var(--muted)}
+.stleg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.stbalken{display:flex;gap:2px;margin-top:8px}
+.sttag{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px}
+.sttag .saeulen{height:84px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px}
+.sttag .saeulen i{width:min(7px,40%);border-radius:3px 3px 0 0;min-height:0}
+.sttag span{font-size:9px;font-weight:800;color:#9a8a72}
+.sttag.heute span{color:var(--petrol);font-weight:900}
+.stkats{display:flex;flex-wrap:wrap;gap:6px}
+.stkats span{border-radius:999px;padding:6px 11px;font-size:12px;font-weight:800;background:var(--pergament2);color:var(--ink)}
+.stkats span:first-child{background:var(--petrol);color:var(--pergament)}
+.stkats span:nth-child(2){background:var(--senf)}
+.stkats b{font:400 13px var(--titel);margin-left:3px}
+.sttab{display:flex;flex-direction:column;gap:2px}
+.stzeile{display:grid;grid-template-columns:minmax(0,1fr) 40px 44px 62px;gap:4px;align-items:center;padding:5px 6px;border-radius:12px}
+.stzeile:nth-child(even){background:#fffaf0}
+.stzeile.kopf{background:none;font-size:10px;font-weight:800;color:#9a8a72;letter-spacing:.05em;padding-bottom:2px}
+.stzeile .wer{display:flex;align-items:center;gap:8px;min-width:0}
+.stzeile .wer div{min-width:0}
+.stzeile .n{font-weight:900;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stzeile .u{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
+.stzeile .z7{text-align:center;font:400 17px var(--titel);color:var(--petrol)}
+.stzeile .zg{text-align:center;font-size:13px;font-weight:700}
+.stzeile .zz{text-align:right;font-size:11px;font-weight:700;color:var(--muted)}
+.stzeile.kopf .z7,.stzeile.kopf .zg{font:inherit;color:inherit}
+</style>
 <style>
 /* Profilbilder: Foto (rund, Ring in der Pin-Farbe) > Figur (Tier auf Pin-Farbe) > Anfangsbuchstabe */
 .ava{overflow:hidden;flex:none}
@@ -2266,7 +2307,7 @@ window.GP = window.GP || {};
 const multi = { aktiv: false, id: null, lobby: null, spieler: [], ich: null, kanal: null, versatz: 0, angezeigt: null, tipps: [], beendet: 0 };
 const istHost = () => !!(multi.lobby && multi.lobby.host_id === multi.ich);
 const sb = () => GP.sb && GP.sb();
-const EBENEN = ['start', 'einstellungen', 'ende', 'konto', 'lobbymenue', 'warteraum', 'abbruch', 'historie', 'spielDetail', 'profilseite', 'duelle', 'freunde', 'herausfordern', 'duellErgebnis', 'livelobby', 'einladen'];
+const EBENEN = ['start', 'einstellungen', 'ende', 'konto', 'lobbymenue', 'warteraum', 'abbruch', 'historie', 'spielDetail', 'profilseite', 'duelle', 'freunde', 'herausfordern', 'duellErgebnis', 'livelobby', 'einladen', 'statistik'];
 function zeigeEbene(id) { EBENEN.forEach(e => $('#' + e).classList.toggle('an', e === id)); if (id === 'start') pruefeDuelle(); }
 const einstellungenObjekt = () => Object.fromEntries(FELDER.map(f => [f, zustand[f]]));
 const farbNadel = f => L.divIcon({ className: '', iconSize: [30, 42], iconAnchor: [15, 40], html:
@@ -3312,6 +3353,7 @@ const normName = n => n.trim().replace(/\s+/g, ' ');
 let sb = null;          // Verbindung zu Supabase
 let profil = null;      // { name, farbe } des angemeldeten Spielers, sonst null (= Gast)
 let modus = 'anmelden'; // oder 'anlegen'
+let istAdmin = false;    // darf die Statistik sehen (Tabelle admins, Skript 08)
 let farbe = FARBEN[0];
 // Brücke zum Spiel-Skript (Lobby): Verbindung, eigenes Profil, Anmelde-Bildschirm
 window.GP = window.GP || {};
@@ -3359,6 +3401,12 @@ async function ladeProfil(session) {
              figur: data && data.figur, bild: data && data.bild };
   await AV.laden([profil.bild]);
   zeigeProfil();
+  // Statistik (Skript 08): "Spiel geöffnet" melden und nachsehen, ob dieses Profil Admin ist.
+  // Fehlt das Skript noch, kommen hier nur Fehler zurück – dann bleibt einfach alles wie bisher.
+  istAdmin = false;
+  const fuer = profil.id;
+  sb.rpc('ich_bin_da').then(() => {}, () => {});
+  sb.rpc('ist_admin').then(({ data }) => { if (profil && profil.id === fuer) istAdmin = data === true; }, () => {});
 }
 
 // ----- Anmelde-Bildschirm -----
@@ -3481,6 +3529,7 @@ function oeffneProfilseite() {
     `<button type="button" style="--f:${f}" data-farbe="${f}" aria-label="Farbe ${i + 1}" aria-pressed="${f === profil.farbe}"></button>`).join('');
   $('#profilFarbeText').textContent = 'Gilt ab der nächsten Lobby.'; $('#pbText').textContent = '';
   $('#loeschBox').hidden = true; $('#profilLoeschen').hidden = false; $('#loeschFehler').textContent = '';
+  $('#profilStatistik').hidden = !istAdmin;
   $('#start').classList.remove('an'); $('#profilseite').classList.add('an');
 }
 // Großes Bild oben auf der Profilseite + Auswahl (Foto/Figur) auf den aktuellen Stand bringen
@@ -3496,6 +3545,56 @@ function zeigeProfilbild(reiter) {
 }
 function schliesseProfilseite() { $('#profilseite').classList.remove('an'); $('#start').classList.add('an'); }
 $('#profilZurueck').addEventListener('click', schliesseProfilseite);
+
+// ----- Statistik (nur für Admins) -----
+// Alle Zahlen kommen aus einer einzigen Server-Funktion; die prüft selbst, ob man Admin ist.
+const STAT_KAT = { alle: 'Gemischt', Hauptstadt: 'Hauptstädte', Stadt: 'Städte', Wahrzeichen: 'Wahrzeichen', Land: 'Länder', Flagge: 'Nur Flagge' };
+const WOCHENTAG = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const berlinTag = d => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });   // "2026-12-19"
+function zuletztText(z) {
+  if (!z) return '–';
+  const d = new Date(z), heute = berlinTag(Date.now());
+  const tage = Math.round((Date.parse(heute) - Date.parse(berlinTag(d))) / 864e5);
+  if (tage <= 0) return d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
+  if (tage === 1) return 'gestern';
+  if (tage < 7) return `vor ${tage} T.`;
+  return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Berlin' });
+}
+async function oeffneStatistik() {
+  $('#profilseite').classList.remove('an'); $('#statistik').classList.add('an');
+  const box = $('#statInhalt');
+  box.innerHTML = '<p class="klein mitte">Lade Statistik …</p>';
+  const { data, error } = await sb.rpc('statistik');
+  if (error || !data) {
+    box.innerHTML = `<p class="klein mitte">${/admin/i.test(error && error.message || '') ? 'Diese Seite ist nur für Admins.' : 'Statistik konnte nicht geladen werden – fehlt vielleicht noch das Datenbank-Skript 08?'}</p>`;
+    return;
+  }
+  const g = data.gesamt || {}, spieler = data.spieler || [], tage = data.tage || [];
+  await AV.laden(spieler.map(p => p.bild));
+  const kachel = (z, t, k) => `<div class="kachel ${k}"><b>${z}</b><small>${t}</small></div>`;
+  const max = Math.max(1, ...tage.map(t => Math.max(t.spiele, t.aktiv)));
+  const hoehe = v => v ? Math.max(3, Math.round(v / max * 84)) : 0;
+  const heute = berlinTag(Date.now());
+  const balken = tage.map(t => `<div class="sttag${t.tag === heute ? ' heute' : ''}" title="${new Date(t.tag + 'T12:00').toLocaleDateString('de-DE')}: ${t.spiele} Spiele, ${t.aktiv} aktiv">
+      <div class="saeulen"><i style="height:${hoehe(t.spiele)}px;background:var(--petrol)"></i><i style="height:${hoehe(t.aktiv)}px;background:var(--senf)"></i></div>
+      <span>${WOCHENTAG[new Date(t.tag + 'T12:00').getDay()]}</span></div>`).join('');
+  const kats = (data.kategorien || []).map(k => `<span>${esc(STAT_KAT[k.kat] || k.kat)}<b>${k.anzahl}</b></span>`).join('');
+  const zeilen = spieler.map(p => `<div class="stzeile">
+      <div class="wer">${AV.html(p, 'klein')}<div><div class="n">${esc(p.name)}${profil && p.id === profil.id ? ' (du)' : ''}</div>
+        <div class="u">${p.tage_7 ? `an ${p.tage_7} von 7 Tagen da` : (p.spiele ? 'diese Woche nicht da' : 'noch nie gespielt')}</div></div></div>
+      <div class="z7">${p.spiele_7}</div><div class="zg">${p.spiele}</div><div class="zz">${zuletztText(p.zuletzt)}</div></div>`).join('');
+  box.innerHTML = `
+    <div class="kacheln vier">${kachel(g.spieler, 'Spieler', 'a')}${kachel(g.aktiv_7, 'aktiv · 7 Tage', 'b')}${kachel(g.spiele_7, 'Spiele · 7 Tage', '')}${kachel(g.duelle_offen, 'Duelle offen', 'c')}</div>
+    <div class="stdiag"><div class="stleg"><span><i style="background:var(--petrol)"></i>Spiele</span><span><i style="background:var(--senf)"></i>Aktive Spieler</span><span style="margin-left:auto">14 Tage</span></div>
+      <div class="stbalken">${balken}</div></div>
+    <div class="abschnitt">Beliebteste Kategorien · 30 Tage</div>
+    ${kats ? `<div class="stkats">${kats}</div>` : '<p class="klein" style="margin:0">Noch keine Spiele in den letzten 30 Tagen.</p>'}
+    <div class="abschnitt">Spieler · ${g.spiele} Spiele insgesamt</div>
+    <div class="sttab"><div class="stzeile kopf"><span>SPIELER</span><span class="z7">7 T.</span><span class="zg">GES.</span><span class="zz">ZULETZT</span></div>${zeilen}</div>
+    <p class="klein">„7 T.“ = Spiele der letzten 7 Tage. „Da“ zählt jedes Öffnen des Spiels (erst seit dem Datenbank-Skript 08). Gäste und abgebrochene Spiele werden nicht erfasst.</p>`;
+}
+$('#profilStatistik').addEventListener('click', oeffneStatistik);
+$('#statZurueck').addEventListener('click', () => { $('#statistik').classList.remove('an'); $('#profilseite').classList.add('an'); });
 $('#profilFarben').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || !profil) return;
   const neu = b.dataset.farbe, alt = profil.farbe;
