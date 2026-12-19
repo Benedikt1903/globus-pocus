@@ -227,7 +227,7 @@ h1 span{color:var(--terrakotta)}
 .pushkarte{background:#fffaf0;border-radius:18px;padding:14px;box-shadow:0 3px 0 var(--pergament-rand)}
 .pushzeile{display:flex;align-items:center;gap:12px}
 .pushglocke{flex:none;width:44px;height:44px;border-radius:50%;background:var(--senf);color:var(--ink);display:grid;place-items:center;box-shadow:0 3px 0 var(--senf-schatten)}
-.pushtitel{font:400 17px/1.1 var(--titel);overflow-wrap:anywhere;color:var(--petrol);text-transform:uppercase;letter-spacing:.02em}
+.pushtitel{font:400 17px/1.1 var(--titel);hyphens:manual;color:var(--petrol);text-transform:uppercase;letter-spacing:.02em}
 .pushunter{font-size:12px;font-weight:700;color:var(--muted)}
 .schalter{flex:none;width:58px;height:34px;border:0;border-radius:17px;background:var(--pergament-rand);position:relative;box-shadow:inset 0 2px 0 rgb(0 0 0/.15);padding:0;cursor:pointer;transition:background .15s}
 .schalter::after{content:"";position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 0 rgb(0 0 0/.2);transition:left .15s}
@@ -390,7 +390,7 @@ h1 span{color:var(--terrakotta)}
       <div class="pushkarte">
         <div class="pushzeile">
           <span class="pushglocke" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span>
-          <div style="flex:1;min-width:0"><div class="pushtitel">Benachrichtigungen</div><div class="pushunter" id="pushUnter">auch wenn das Spiel zu ist</div></div>
+          <div style="flex:1;min-width:0"><div class="pushtitel">Benachrich&shy;tigungen</div><div class="pushunter" id="pushUnter">auch wenn das Spiel zu ist</div></div>
           <button class="schalter" id="pushSchalter" type="button" role="switch" aria-checked="false" aria-label="Benachrichtigungen"></button>
         </div>
         <ul class="pusharten">
@@ -3426,15 +3426,40 @@ async function zeigePush() {
 }
 // Wichtig fürs iPhone: subscribe() direkt im Fingertipp aufrufen (keine Wartezeit davor)
 async function pushEinschalten() {
-  pushMeldung('');
-  if (!swReg) { pushMeldung('Einen Moment – bitte gleich nochmal tippen.'); return; }
-  let abo;
-  try { abo = await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(PUSH_KEY) }); }
-  catch (e) { pushMeldung(Notification.permission === 'denied' ? 'Du hast „Nicht erlauben“ gewählt. Das lässt sich in den Einstellungen des Handys ändern.' : 'Einschalten hat nicht geklappt: ' + e.message); zeigePush(); return; }
-  const { error } = await pushSpeichern(abo);
-  if (error) { pushMeldung(/push_abo_speichern/.test(error.message) ? 'Fast: Das Datenbank-Skript 09 fehlt noch.' : 'Speichern hat nicht geklappt: ' + error.message); try { await abo.unsubscribe(); } catch (e) {} zeigePush(); return; }
-  pushMeldung('Eingeschaltet ✓ Du bekommst ab jetzt Bescheid.');
-  zeigePush();
+  const schalter = $('#pushSchalter');
+  if (schalter.dataset.laeuft) return;            // schon dabei – nicht doppelt
+  schalter.dataset.laeuft = '1';
+  pushMeldung('Wird eingeschaltet …');
+  // Hängt etwas (keine Antwort vom Handy), nach einer Weile eine verständliche Meldung statt ewig warten
+  const mitZeit = (p, ms, text) => Promise.race([p, new Promise((_, nein) => setTimeout(() => nein(new Error(text)), ms))]);
+  try {
+    if (!swReg && !istIPhone) swReg = await mitZeit(navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready), 10000, 'Der Hintergrund-Dienst startet nicht');
+    if (!swReg) { pushMeldung('Einen Moment – bitte gleich nochmal tippen.'); return; }
+    // Android & Co.: erst ausdrücklich um Erlaubnis fragen (zuverlässiger).
+    // iPhone: direkt subscribe() im Fingertipp – dort fragt das Handy dabei selbst.
+    if (!istIPhone && Notification.permission === 'default') {
+      const antwort = await mitZeit(Notification.requestPermission(), 60000, 'Keine Antwort auf die Erlaubnis-Frage');
+      if (antwort !== 'granted') {
+        pushMeldung(antwort === 'denied'
+          ? 'Du hast „Nicht zulassen“ gewählt. Ändern: lange auf das Globus-Pocus-Symbol drücken → App-Info → Benachrichtigungen → erlauben.'
+          : 'Ohne „Zulassen“ geht es leider nicht – nochmal auf den Schalter tippen.');
+        return;
+      }
+    }
+    if (Notification.permission === 'denied') {
+      pushMeldung('Benachrichtigungen sind für Globus Pocus blockiert. Ändern: lange auf das Symbol drücken → App-Info → Benachrichtigungen (bzw. im Browser: Schloss neben der Adresse → Berechtigungen).');
+      return;
+    }
+    const abo = await mitZeit(swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(PUSH_KEY) }), 20000, 'Der Push-Dienst des Handys antwortet nicht');
+    const { error } = await pushSpeichern(abo);
+    if (error) { pushMeldung(/push_abo_speichern/.test(error.message) ? 'Fast: Das Datenbank-Skript 09 fehlt noch.' : 'Speichern hat nicht geklappt: ' + error.message); try { await abo.unsubscribe(); } catch (e) {} return; }
+    pushMeldung('Eingeschaltet ✓ Du bekommst ab jetzt Bescheid.');
+  } catch (e) {
+    pushMeldung('Einschalten hat nicht geklappt: ' + (e && (e.message || e.name) || e) + ' (Erlaubnis: ' + Notification.permission + ')');
+  } finally {
+    delete schalter.dataset.laeuft;
+    zeigePush();
+  }
 }
 async function pushAusschalten() {
   const abo = await pushAbo();
