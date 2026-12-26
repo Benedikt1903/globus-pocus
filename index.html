@@ -3478,6 +3478,20 @@ async function pushAusschalten() {
   try { localStorage.removeItem('globuspocus-push'); } catch (e) {}
   pushMeldung('Ausgeschaltet.'); zeigePush();
 }
+// Beim Öffnen: Abo dieses Handys dem angemeldeten Profil zuordnen. Ist es verschwunden, obwohl hier
+// Benachrichtigungen eingeschaltet wurden (z. B. vom Push-Dienst erneuert), still neu anmelden.
+async function pushAuffrischen() {
+  if (!pushMoeglich || !profil || (istIPhone && !vomHomeBildschirm)) return;
+  for (let i = 0; i < 20 && !swReg; i++) await new Promise(r => setTimeout(r, 250));   // auf sw.js warten
+  if (!swReg) return;
+  let merk = null; try { merk = localStorage.getItem('globuspocus-push'); } catch (e) {}
+  let abo = await pushAbo();
+  if (!abo && merk === 'an' && Notification.permission !== 'denied') {
+    try { abo = await swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(PUSH_KEY) }); } catch (e) { abo = null; }
+  }
+  if (abo && profil) { try { await pushSpeichern(abo); } catch (e) {} }
+  zeigePush();
+}
 // Beim Abmelden: dieses Handy bekommt keine Nachrichten mehr für das Profil
 async function pushBeimAbmelden() { try { localStorage.removeItem('globuspocus-push'); } catch (e) {} const abo = await pushAbo(); if (abo) { try { await sb.rpc('push_abo_loeschen', { adresse: abo.endpoint }); } catch (e) {} } }
 // Nach Herausfordern / Duell gespielt / Einladen: Versand-Funktion anstoßen (Fehler egal – dann eben ohne Push)
@@ -3536,7 +3550,7 @@ async function ladeProfil(session) {
   const fuer = profil.id;
   sb.rpc('ich_bin_da').then(() => {}, () => {});
   sb.rpc('ist_admin').then(({ data }) => { if (profil && profil.id === fuer) istAdmin = data === true; }, () => {});
-  if (pushMoeglich && Notification.permission === 'granted') pushAbo().then(abo => { if (abo && profil) pushSpeichern(abo).then(() => {}, () => {}); });
+  pushAuffrischen();
   zeigePush();
 }
 
