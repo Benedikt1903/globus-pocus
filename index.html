@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Globus Pocus</title>
+<title>Wo zum Globus?</title>
 <!-- Als App auf den Home-Bildschirm legen: Icon, Name, Vollbild ohne Browserleiste -->
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <link rel="icon" type="image/png" href="icons/icon-192.png?v=2">
@@ -13,7 +13,7 @@
 <meta name="color-scheme" content="only light">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Globus Pocus">
+<meta name="apple-mobile-web-app-title" content="Wo zum Globus?">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -294,6 +294,15 @@ h1 span{color:var(--terrakotta)}
   display:grid;place-items:center;text-align:center;color:var(--terrakotta);background:rgb(251 243 226/.88);font:400 15px/1 var(--titel);text-transform:uppercase;transform:rotate(-12deg)}
 .logo{font-size:clamp(54px,17vw,70px);line-height:.92;text-align:center;margin:10px 0 0;text-shadow:0 5px 0 var(--terrakotta),0 10px 0 var(--ink)}
 .logo span{text-shadow:0 5px 0 var(--ink)}
+/* Logo „Wo zum Globus?“ (Variante B): zwei Zeilen links, großes Fragezeichen mit Pin rechts */
+.logo-b{display:flex;justify-content:center;font-size:clamp(44px,15vw,64px);text-shadow:none}
+.logo-b .lz{display:inline-flex;align-items:flex-end;gap:.06em}
+.logo-b .lz-text{display:flex;flex-direction:column;text-align:left}
+.logo-b .lz-oben{font-size:.58em;line-height:1;letter-spacing:.04em;color:var(--terrakotta);text-shadow:0 3px 0 var(--ink)}
+.logo-b .lz-unten{line-height:.95;color:var(--petrol);text-shadow:0 5px 0 var(--terrakotta),0 10px 0 var(--ink)}
+.logo-b .lz-frage{position:relative;width:.82em;height:1.75em;flex:none}
+.logo-b .lz-q{position:absolute;left:0;right:0;top:-.08em;text-align:center;font-size:1.58em;line-height:1;color:var(--petrol);text-shadow:0 5px 0 var(--terrakotta),0 10px 0 var(--ink);clip-path:inset(0 0 26% 0)}
+.logo-b .lz-pin{position:absolute;left:50%;bottom:-.04em;width:.46em;height:.62em;transform:translateX(-50%)}
 .startkarte .unter{margin:20px 18px 20px;font-size:16px;line-height:1.4}
 .startknoepfe{display:flex;flex-direction:column;gap:8px}
 .fusszeile{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:14px;font-size:12px;color:var(--muted)}
@@ -331,8 +340,12 @@ h1 span{color:var(--terrakotta)}
       </svg>
       <div class="stempel"><span><span id="ortZahl">493</span><br>Orte</span></div>
     </div>
-    <h1 class="logo">Globus<br><span>Pocus</span></h1>
-    <p class="unter mitte">Wo ist das? Setz deinen Pin – je näher, desto mehr Punkte.</p>
+    <!-- Logo: „Wo zum Globus?“ – der Punkt des Fragezeichens ist ein Karten-Pin (Variante B) -->
+    <h1 class="logo logo-b" aria-label="Wo zum Globus?"><span class="lz" aria-hidden="true">
+      <span class="lz-text"><span class="lz-oben">Wo zum</span><span class="lz-unten">Globus</span></span>
+      <span class="lz-frage"><span class="lz-q">?</span><svg class="lz-pin" viewBox="0 0 24 32"><path d="M12 31C12 31 2 18.5 2 11.5a10 10 0 0 1 20 0C22 18.5 12 31 12 31z" fill="#c4482a" stroke="#2b2117" stroke-width="2"/><circle cx="12" cy="11.5" r="4" fill="#fff"/></svg></span>
+    </span></h1>
+    <p class="unter mitte">Ein Ort. Ein Pin. Wie knapp liegst du daneben?</p>
     <!-- Hinweis auf offene Duelle („Lisa fordert dich heraus!“ / „Lisa hat gespielt!“) -->
     <button class="duellbanner" id="duellBanner" type="button" hidden></button>
     <div class="startknoepfe">
@@ -402,7 +415,7 @@ h1 span{color:var(--terrakotta)}
         </ul>
         <div class="pushios" id="pushIos" hidden>
           <b>Am iPhone geht das nur vom Home-Bildschirm:</b>
-          <ol><li>In Safari unten auf <b>Teilen</b> tippen</li><li>„<b>Zum Home-Bildschirm</b>“ → Hinzufügen</li><li>Globus Pocus über das neue Symbol öffnen und dort mit Name + PIN anmelden</li><li>Hier wieder „Benachrichtigungen“ einschalten</li></ol>
+          <ol><li>In Safari unten auf <b>Teilen</b> tippen</li><li>„<b>Zum Home-Bildschirm</b>“ → Hinzufügen</li><li>„Wo zum Globus?“ über das neue Symbol öffnen und dort mit Name + PIN anmelden</li><li>Hier wieder „Benachrichtigungen“ einschalten</li></ol>
         </div>
         <p class="klein" id="pushText" role="status" style="margin:8px 0 0"></p>
       </div></div>
@@ -2458,9 +2471,9 @@ function zeigeWarteraum() {
 
 $('#wrTeilen').addEventListener('click', async () => {
   const url = location.origin + location.pathname + '?lobby=' + multi.lobby.code;
-  const text = `Spiel mit mir Globus Pocus! Lobby-Code: ${multi.lobby.code}`;
+  const text = `Spiel mit mir „Wo zum Globus?“! Lobby-Code: ${multi.lobby.code}`;
   try {
-    if (navigator.share) { await navigator.share({ title: 'Globus Pocus', text, url }); return; }
+    if (navigator.share) { await navigator.share({ title: 'Wo zum Globus?', text, url }); return; }
     await navigator.clipboard.writeText(text + '\n' + url);
     $('#wrTeilen').textContent = 'Link kopiert ✓'; setTimeout(() => $('#wrTeilen').textContent = 'Einladungslink teilen', 2500);
   } catch (e) {}
@@ -3088,9 +3101,9 @@ $('#duelleFreunde').addEventListener('click', () => oeffneFreunde());
 // Anstupsen: WhatsApp bzw. Teilen-Menü mit fertiger Nachricht und direktem Link ins Duell
 async function anstupsen(p, id) {
   const url = location.origin + location.pathname + '?duell=' + id;
-  const text = `Hey ${p.name}, unser Duell bei Globus Pocus wartet auf dich! 🌍`;
+  const text = `Hey ${p.name}, unser Duell bei „Wo zum Globus?“ wartet auf dich! 🌍`;
   try {
-    if (navigator.share) { await navigator.share({ title: 'Globus Pocus', text, url }); return; }
+    if (navigator.share) { await navigator.share({ title: 'Wo zum Globus?', text, url }); return; }
   } catch (e) { if (e && e.name === 'AbortError') return; }
   window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener');
 }
@@ -3177,9 +3190,9 @@ $('#freundSuche').addEventListener('input', () => {
 // Eigener Einladungslink: wer ihn öffnet, ist sofort mit mir befreundet
 $('#freundLink').addEventListener('click', async () => {
   const url = location.origin + location.pathname + '?freund=' + ichId();
-  const text = 'Lass uns bei Globus Pocus gegeneinander spielen! 🌍 Über diesen Link sind wir direkt Freunde:';
+  const text = 'Lass uns bei „Wo zum Globus?“ gegeneinander spielen! 🌍 Über diesen Link sind wir direkt Freunde:';
   try {
-    if (navigator.share) { await navigator.share({ title: 'Globus Pocus', text, url }); return; }
+    if (navigator.share) { await navigator.share({ title: 'Wo zum Globus?', text, url }); return; }
     await navigator.clipboard.writeText(text + ' ' + url);
     freundHinweis('Link kopiert ✓ – schick ihn per WhatsApp.');
   } catch (e) { if (!(e && e.name === 'AbortError')) window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener'); }
@@ -3353,7 +3366,7 @@ function duellLinksAbarbeiten() {
   history.replaceState(null, '', location.pathname);
   if (!GP.profil()) {
     multi.nachLogin = freundAusLink ? 'freund:' + freundAusLink : 'duelle';
-    GP.oeffneKonto('anmelden', freundAusLink ? 'Du wurdest zu Globus Pocus eingeladen! Melde dich an oder leg dir ein Profil an – dann seid ihr direkt Freunde.'
+    GP.oeffneKonto('anmelden', freundAusLink ? 'Du wurdest zu „Wo zum Globus?“ eingeladen! Melde dich an oder leg dir ein Profil an – dann seid ihr direkt Freunde.'
       : 'Du wurdest zu einem Duell herausgefordert! Melde dich an, dann geht’s los.');
   } else if (freundAusLink) freundPerLink(freundAusLink);
   else oeffneDuelle();
@@ -3446,13 +3459,13 @@ async function pushEinschalten() {
       const antwort = await mitZeit(Notification.requestPermission(), 25000, 'Die Erlaubnis-Frage ist nicht erschienen');
       if (antwort !== 'granted') {
         pushMeldung(antwort === 'denied'
-          ? 'Du hast „Nicht zulassen“ gewählt. Ändern: lange auf das Globus-Pocus-Symbol drücken → App-Info → Benachrichtigungen → erlauben.'
+          ? 'Du hast „Nicht zulassen“ gewählt. Ändern: lange auf das App-Symbol drücken → App-Info → Benachrichtigungen → erlauben.'
           : 'Ohne „Zulassen“ geht es leider nicht – nochmal auf den Schalter tippen.');
         return;
       }
     }
     if (Notification.permission === 'denied') {
-      pushMeldung('Benachrichtigungen sind für Globus Pocus blockiert. Ändern: lange auf das Symbol drücken → App-Info → Benachrichtigungen (bzw. im Browser: Schloss neben der Adresse → Berechtigungen).');
+      pushMeldung('Benachrichtigungen sind für „Wo zum Globus?“ blockiert. Ändern: lange auf das Symbol drücken → App-Info → Benachrichtigungen (bzw. im Browser: Schloss neben der Adresse → Berechtigungen).');
       return;
     }
     pushMeldung('Wird eingeschaltet … (2/3: Anmeldung beim Push-Dienst)');

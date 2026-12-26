@@ -1,5 +1,5 @@
 // =====================================================================
-// Globus Pocus – Töne
+// Wo zum Globus? – Töne
 // Alle Geräusche werden im Browser erzeugt (Web Audio): keine Sound-Dateien,
 // nichts zu laden, keine Lizenzfragen. Jeder Klang hat zwei Varianten (A/B);
 // welche im Spiel läuft, steht in TON.WAHL.

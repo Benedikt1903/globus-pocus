@@ -1,4 +1,6 @@
-# Globus Pocus
+# Wo zum Globus?
+
+*(früher „Globus Pocus“)* – Ein Ort. Ein Pin. Wie knapp liegst du daneben?
 
 Ein Geo-Ratespiel fürs Handy: Ein Ort wird genannt, du setzt einen Pin auf der Weltkarte, und je näher du dran bist, desto mehr Punkte bekommst du.
 
@@ -12,7 +14,8 @@ Ein Geo-Ratespiel fürs Handy: Ein Ort wird genannt, du setzt einen Pin auf der 
 - Allein spielen oder mit bis zu 8 Freunden in einer Lobby (Code oder Einladungslink, alle raten gleichzeitig)
 - Profile mit Name und PIN, Pin-Farbe, „Meine Spiele“ mit Historie und Bilanz gegen Freunde
 - Emojis an die Mitspieler während einer Lobby-Runde
-- Lässt sich als App auf den Home-Bildschirm legen
+- Push-Nachrichten bei Herausforderungen, Ergebnissen und Einladungen
+- Lässt sich als App auf den Home-Bildschirm legen; Android-App über den Play Store in Vorbereitung
 
 ## Aufbau
 
