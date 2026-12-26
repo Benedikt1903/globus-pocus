@@ -272,7 +272,6 @@ h1 span{color:var(--terrakotta)}
 .aufbau .ab-pin.p2{animation-delay:2.3s}.aufbau .ab-pin.p3{animation-delay:2.6s}
 .aufbau .ab-bogenmaske{stroke-dasharray:1;animation:abBogen .8s 2.45s ease-out both}
 .aufbau .logo{animation:abLogo .75s 3.2s cubic-bezier(.2,1.5,.5,1) both}
-.aufbau .stempel{animation:abStempel .4s 3.9s cubic-bezier(.3,1.4,.6,1) both}
 .aufbau .startkopf,.aufbau .unter,.aufbau .startknoepfe,.aufbau .fusszeile{animation:abHoch .5s 4.3s ease-out both}
 .aufbau .startknoepfe{animation-delay:4.45s}.aufbau .fusszeile{animation-delay:4.6s}
 @keyframes abEin{from{opacity:0}}
@@ -283,15 +282,13 @@ h1 span{color:var(--terrakotta)}
 @keyframes abFallen{from{transform:translateY(-16px);opacity:0}}
 @keyframes abBogen{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes abLogo{from{opacity:0;transform:scale(.2,.05)}}
-@keyframes abStempel{from{opacity:0;transform:rotate(-30deg) scale(2.4)}}
+
 @keyframes abHoch{from{opacity:0;transform:translateY(14px)}}
 .startkarte{display:flex;flex-direction:column;align-self:stretch;justify-content:space-between;gap:4px;margin:0 auto}
 .startkopf{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .rekordpille{display:flex;align-items:center;gap:6px;flex:none;min-height:44px;border:0;background:var(--senf);color:var(--ink);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:900;white-space:nowrap;box-shadow:0 3px 0 var(--senf-schatten)}
 .startbild{position:relative;margin:14px -14px 0}
 .startbild svg{display:block;width:100%;height:auto}
-.stempel{position:absolute;right:16px;top:-6px;width:74px;height:74px;border-radius:50%;border:3px solid var(--terrakotta);outline:1.5px solid var(--terrakotta);outline-offset:3px;
-  display:grid;place-items:center;text-align:center;color:var(--terrakotta);background:rgb(251 243 226/.88);font:400 15px/1 var(--titel);text-transform:uppercase;transform:rotate(-12deg)}
 .logo{font-size:clamp(54px,17vw,70px);line-height:.92;text-align:center;margin:10px 0 0;text-shadow:0 5px 0 var(--terrakotta),0 10px 0 var(--ink)}
 .logo span{text-shadow:0 5px 0 var(--ink)}
 /* Logo „Wo zum Globus?“ (Variante B): zwei Zeilen links, großes Fragezeichen mit Pin rechts */
@@ -338,7 +335,6 @@ h1 span{color:var(--terrakotta)}
         <path d="M2.35 -48.86 Q-30 -40 -43.2 22.9" fill="none" stroke="#c4482a" stroke-width="1" stroke-dasharray="2.6 2.2" mask="url(#bogenMaske)"/>
         <g transform="translate(2.35 -48.86)"><g class="ab-pin p1"><g transform="scale(.2) translate(-15 -40)"><path d="M15 40 C15 40 3 25 3 15 A12 12 0 0 1 27 15 C27 25 15 40 15 40 Z" fill="#c4482a" stroke="#2b2117" stroke-width="2"/><circle cx="15" cy="15" r="4.6" fill="#fff"/></g></g></g><g transform="translate(-43.2 22.9)"><g class="ab-pin p2"><g transform="scale(.2) translate(-15 -40)"><path d="M15 40 C15 40 3 25 3 15 A12 12 0 0 1 27 15 C27 25 15 40 15 40 Z" fill="#e9a93b" stroke="#2b2117" stroke-width="2"/><circle cx="15" cy="15" r="4.6" fill="#fff"/></g></g></g><g transform="translate(139.7 -35.7)"><g class="ab-pin p3"><g transform="scale(.2) translate(-15 -40)"><path d="M15 40 C15 40 3 25 3 15 A12 12 0 0 1 27 15 C27 25 15 40 15 40 Z" fill="#18b4c9" stroke="#2b2117" stroke-width="2"/><circle cx="15" cy="15" r="4.6" fill="#fff"/></g></g></g>
       </svg>
-      <div class="stempel"><span><span id="ortZahl">493</span><br>Orte</span></div>
     </div>
     <!-- Logo: „Wo zum Globus?“ – der Punkt des Fragezeichens ist ein Karten-Pin (Variante B) -->
     <h1 class="logo logo-b" aria-label="Wo zum Globus?"><span class="lz" aria-hidden="true">
@@ -2001,7 +1997,6 @@ async function ladeProfilRekord() {
 window.GP = window.GP || {};
 GP.profilGeaendert = () => { ladeProfilRekord(); if (typeof pruefeDuelle === 'function') { einladungenAbbestellen(); duell.liste = []; duell.geladen = 0; pruefeDuelle(true); } };   // wird vom Anmelde-Skript bei An-/Abmelden aufgerufen
 zeigeRekord();
-$('#ortZahl').textContent = ORTE.filter(o => !istLand(o)).length;
 
 // ===== 6. Einstellungen auf dem Startbildschirm =====
 document.querySelectorAll('.chips').forEach(gruppe => gruppe.addEventListener('click', e => {

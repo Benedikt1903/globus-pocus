@@ -8,7 +8,7 @@ Ein Geo-Ratespiel fürs Handy: Ein Ort wird genannt, du setzt einen Pin auf der 
 
 ## Was das Spiel kann
 
-- 493 Orte: alle Hauptstädte, 100 bekannte Städte und 200 Wahrzeichen, jeweils mit Foto
+- Hunderte Orte: alle Hauptstädte, 100 bekannte Städte und 200 Wahrzeichen, jeweils mit Foto
 - Länder-Modus: 194 Länder mit Flagge („Länder“: Name + Flagge, „Nur Flagge“: nur die Flagge) – Treffer ist irgendwo im Land
 - Duelle gegen Freunde (zeitversetzt) und Einladungen in die Live-Lobby
 - Allein spielen oder mit bis zu 8 Freunden in einer Lobby (Code oder Einladungslink, alle raten gleichzeitig)
